@@ -231,6 +231,11 @@ two kinds of limit signals and stops or prompts accordingly:
 - **HTTP 429** on LinkedIn's invitation endpoint — the quota can be exhausted
   with no on-screen dialog at all. When Chrome performance logging is available
   (see the root README), the bot detects this at the network level and stops.
+- **"…you have reached the weekly limit for connection invitations"** — LinkedIn's
+  current add-connection action answers 200 and refuses the invite in the
+  response body, showing that error toast instead of a dialog. The bot reads
+  the response (with performance logging) or spots the toast on screen, and
+  stops.
 
 When the limit is reached mid-run, the bot ends gracefully and prints the
 session summary (`sent / failed / skipped`).
@@ -554,6 +559,10 @@ olho em dois tipos de sinal de limite e para ou pergunta conforme o caso:
 - **HTTP 429** no endpoint de convites do LinkedIn — a cota pode se esgotar sem
   nenhum diálogo na tela. Quando o log de desempenho do Chrome está disponível
   (veja o README principal), o bot detecta isso no nível da rede e para.
+- **"…you have reached the weekly limit for connection invitations"** — a ação
+  de add-connection atual do LinkedIn responde 200 e recusa o convite no corpo
+  da resposta, mostrando esse toast de erro em vez de um diálogo. O bot lê a
+  resposta (com o log de desempenho) ou encontra o toast na tela, e para.
 
 Quando o limite é atingido no meio da execução, o bot encerra de forma limpa e
 mostra o resumo da sessão (`sent / failed / skipped`).

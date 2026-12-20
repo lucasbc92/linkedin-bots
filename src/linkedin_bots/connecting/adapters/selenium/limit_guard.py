@@ -1,4 +1,6 @@
-"""LinkedIn's weekly invitation limit: its warning dialogs and HTTP 429."""
+"""LinkedIn's weekly invitation limit: its warning dialogs, its toast, HTTP 429
+and invitations the add-connection action refuses."""
+import base64
 import json
 import logging
 import time
@@ -12,7 +14,12 @@ logger = logging.getLogger("linkedin_bot")
 INVITE_ENDPOINT_FRAGMENTS = (
     "voyagerRelationshipsDashMemberRelationships",
     "verifyQuotaAndCreate",
+    "mynetwork.addaAddConnection",
 )
+
+# Once the quota is spent, the add-connection action answers 200 with an error
+# toast carrying this text, and LinkedIn shows that toast instead of a dialog.
+WEEKLY_LIMIT_TEXT = "reached the weekly limit for connection invitations"
 
 
 class SeleniumLimitGuard:
@@ -35,7 +42,8 @@ class SeleniumLimitGuard:
                 By.XPATH,
                 "//h2[contains(text(), 'reached the weekly invitation limit')] | "
                 "//h2[@id='ip-fuse-limit-alert__header' and contains(text(), 'reached the weekly')] | "
-                "//div[contains(@class, 'ip-fuse-limit-alert')]//h2[contains(text(), 'reached')]")
+                "//div[contains(@class, 'ip-fuse-limit-alert')]//h2[contains(text(), 'reached')] | "
+                f"//*[contains(text(), '{WEEKLY_LIMIT_TEXT}')]")
 
             if hard_limit_elements:
                 logger.error("Weekly invitation limit reached. Stopping automation.")
@@ -115,21 +123,44 @@ class SeleniumLimitGuard:
         if quota_headers:
             logger.info(f"[QUOTA] Invite endpoint quota headers: {quota_headers}")
 
-    def detect_rate_limit_429(self, wait=3.0):
-        """Watch network traffic for HTTP 429 on the invite endpoint.
+    def _says_weekly_limit(self, request_id):
+        """True when the invite response's body is LinkedIn refusing for the quota."""
+        try:
+            result = self.driver.execute_cdp_cmd(
+                "Network.getResponseBody", {"requestId": request_id})
+        except Exception as e:
+            logger.debug(f"Could not read invite response body: {type(e).__name__}: {e}")
+            return False
+        body = result.get("body", "")
+        if result.get("base64Encoded"):
+            body = base64.b64decode(body).decode("utf-8", "replace")
+        return WEEKLY_LIMIT_TEXT in body
 
-        LinkedIn answers 429 when the quota is spent — sometimes without any UI
-        dialog. Returns True (and stops) if such a 429 is detected.
+    def detect_rate_limit_429(self, wait=3.0):
+        """Watch network traffic for the invite endpoint refusing for the quota.
+
+        LinkedIn answers 429 when the quota is spent, sometimes without any UI
+        dialog; its add-connection action answers 200 with an error toast in
+        the body instead. Returns True (and stops) if either is detected.
         """
         if not self.perf_logging:
             return False
 
+        answered = set()
         end = time.time() + wait
         while True:
             for msg in self._drain_performance_logs():
+                params = msg.get("params", {})
+                if msg.get("method") == "Network.loadingFinished":
+                    if (params.get("requestId") in answered
+                            and self._says_weekly_limit(params["requestId"])):
+                        logger.error(
+                            "LinkedIn refused the invitation: weekly invitation "
+                            "limit reached. Stopping.")
+                        return True
+                    continue
                 if msg.get("method") != "Network.responseReceived":
                     continue
-                params = msg.get("params", {})
                 response = params.get("response", {})
                 url = response.get("url", "")
                 if not any(frag in url for frag in INVITE_ENDPOINT_FRAGMENTS):
@@ -141,6 +172,7 @@ class SeleniumLimitGuard:
                         "quota exhausted. Stopping.")
                     return True
                 if status in (200, 201):
+                    answered.add(params.get("requestId"))
                     self._log_quota_from_invite_response(
                         params.get("requestId"), response.get("headers", {}))
             if time.time() >= end:
