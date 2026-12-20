@@ -161,6 +161,22 @@ def test_connect_keeps_the_pc_awake_and_restores_it(monkeypatch):
     assert calls == ["prevent", "walk", "allow"]
 
 
+def test_current_prints_the_weeks_invitations_without_the_browser(monkeypatch, capsys):
+    import linkedin_bots.shared.infrastructure.browser as browser
+    from linkedin_bots.connecting.adapters.invite_ledger_jsonl import record_invite
+    from linkedin_bots.shared.domain.weeks import current_week_start
+
+    def no_browser(*args, **kwargs):
+        raise AssertionError("the browser must not be touched")
+
+    monkeypatch.setattr(browser, "create_driver", no_browser)
+    record_invite("Ana Lima")
+    record_invite("Caio Reis")
+    cli.main(["connect", "--current"])
+    assert (f"Invitations sent this week (week of {current_week_start()}): 2"
+            in capsys.readouterr().out)
+
+
 def test_help_points_at_files_that_exist():
     import re
     from pathlib import Path

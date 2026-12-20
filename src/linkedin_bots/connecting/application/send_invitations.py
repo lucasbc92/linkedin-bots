@@ -54,6 +54,13 @@ class SendInvitations:
     def run(self, max_pages=100):
         """Walk the result pages; the tally is reported however the run ends."""
         page_num = 1
+        max_invites = self.settings.max_invites
+        already_sent = self.ledger.count_for_week() if max_invites else 0
+        if max_invites and already_sent >= max_invites:
+            logger.info(
+                f"{already_sent} invitation(s) already sent this week "
+                f"— --max {max_invites} reached. Nothing to do.")
+            return
         self.results.select_search_tab()
         try:
             while page_num <= max_pages:
@@ -300,18 +307,22 @@ class SendInvitations:
             # Recorded before anything else can fail, so an invite is never
             # counted in the log but missing from the ledger.
             self.ledger.record(full_name_from_label(target_label) or name or target_label)
+            # sent= is the whole week's total, earlier runs included, so the
+            # log reads against LinkedIn's weekly cap and so does --max.
+            week_sent = self.ledger.count_for_week()
             logger.info(
                 f"Invitation sent to {name or target_label} "
-                f"[sent={self.sent}, failed={self.failed}, skipped={self.skipped}]")
-            if self.settings.max_invites and self.sent >= self.settings.max_invites:
-                logger.info(f"Reached --max {self.settings.max_invites}. Stopping.")
+                f"[sent={week_sent}, failed={self.failed}, skipped={self.skipped}]")
+            if self.settings.max_invites and week_sent >= self.settings.max_invites:
+                logger.info(f"Reached --max {self.settings.max_invites} this week. Stopping.")
                 return InviteStatus.STOP
             return InviteStatus.SENT
         if result.status is InviteStatus.FAILED:
             self.failed += 1
             logger.warning(
                 f"Invite to {target_label} did not register "
-                f"[sent={self.sent}, failed={self.failed}, skipped={self.skipped}]")
+                f"[sent={self.ledger.count_for_week()}, failed={self.failed}, "
+                f"skipped={self.skipped}]")
             return InviteStatus.FAILED
         if result.status is InviteStatus.SKIPPED:
             self.skipped += 1

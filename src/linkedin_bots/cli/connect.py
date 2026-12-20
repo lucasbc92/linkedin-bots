@@ -14,7 +14,8 @@ examples:
   linkedin-bots connect -n                         # no note
   linkedin-bots connect -y -l INFO                 # auto-continue, less verbose
   linkedin-bots connect -r                         # navigate in reverse (Previous)
-  linkedin-bots connect --max 80                   # stop after 80 invitations sent
+  linkedin-bots connect --max 80                   # stop once 80 were sent this week
+  linkedin-bots connect --current                  # how many were sent this week
   linkedin-bots connect --any-title                # invite every recruiter, not just tech
   linkedin-bots connect --title-score 0.9          # stricter tech-recruiter filter
   linkedin-bots connect -f                         # fast: minimal pauses between invites
@@ -55,7 +56,11 @@ def add_parser(sub):
         help="Send invitations without an accompanying note")
     cp.add_argument(
         "--max", dest="max_invites", type=int, metavar="N",
-        help="Stop after sending N invitations (blast-radius limit)")
+        help="Stop once N invitations have been sent this week, earlier runs "
+             "included (blast-radius limit)")
+    cp.add_argument(
+        "--current", action="store_true",
+        help="Print how many invitations were sent this week and exit")
     cp.add_argument(
         "--java-devs", action="store_true",
         help="Invite experienced (senior/specialist) Java developers instead of "
@@ -76,6 +81,14 @@ def add_parser(sub):
 
 
 def run(args):
+    if args.current:
+        from linkedin_bots.connecting.adapters.invite_ledger_jsonl import (
+            count_invites_for_week)
+        from linkedin_bots.shared.domain.weeks import current_week_start
+        print(f"Invitations sent this week (week of {current_week_start()}): "
+              f"{count_invites_for_week()}")
+        return
+
     logger, log_path = start_logging("connecting", args.log_level)
 
     audience = JAVA_DEVS if args.java_devs else TECH_RECRUITERS
@@ -92,7 +105,7 @@ def run(args):
         logger.info(f"  Message    : {message_file}")
     logger.info(f"  Navigation : {'reverse (Previous)' if args.reverse else 'forward (Next)'}")
     logger.info(f"  Auto-cont  : {'on (-y)' if args.yes else 'off'}")
-    logger.info(f"  Max invites: {args.max_invites or 'unlimited'}")
+    logger.info(f"  Max invites: {f'{args.max_invites} this week' if args.max_invites else 'unlimited'}")
     logger.info(f"  Titles     : {'anyone (--any-title)' if args.any_title else f'{audience.label}s only (score >= {args.title_score:.2f})'}")
     logger.info(f"  Pacing     : {'fast (-f)' if args.fast else 'humanized'}")
     logger.info(f"  Log level  : {args.log_level}")

@@ -49,7 +49,8 @@ linkedin-bots connect -m message_english.txt # invite in English
 linkedin-bots connect -n                    # send invitations with no note
 linkedin-bots connect -y -l INFO            # auto-continue past the warning, quieter
 linkedin-bots connect -r                    # page backwards (Previous instead of Next)
-linkedin-bots connect --max 80              # stop after 80 invitations sent
+linkedin-bots connect --max 80              # stop once 80 were sent this week
+linkedin-bots connect --current             # how many were sent this week, then exit
 linkedin-bots connect --any-title           # invite every recruiter, not just tech
 linkedin-bots connect --title-score 0.9     # stricter tech-recruiter filter
 linkedin-bots connect --java-devs           # experienced Java devs instead of recruiters
@@ -64,7 +65,8 @@ linkedin-bots connect -f                    # fast: minimal pauses between invit
 | `-n`, `--no-message` | off | Send invitations **without** a note (clicks "Send without a note"). |
 | `-r`, `--reverse` | off | Navigate results in reverse (click **Previous** instead of **Next**). |
 | `-y`, `--yes` | off | Auto-continue past the "close to the weekly invitation limit" warning instead of prompting. |
-| `--max N` | unlimited | Stop after sending `N` invitations (blast-radius limit, independent of LinkedIn's own weekly cap). |
+| `--max N` | unlimited | Stop once `N` invitations have been sent **this week**, earlier runs included (blast-radius limit, independent of LinkedIn's own weekly cap). A week already at `N` sends nothing. |
+| `--current` | off | Print how many invitations were sent this week and exit, without opening the browser. |
 | `--java-devs` | off | Invite experienced Java developers instead of tech recruiters — see [Java-developer filter](#java-developer-filter). |
 | `--any-title` | off | Invite **everyone** in the results, skipping the headline filter. |
 | `--title-score S` | `0.80` | Minimum headline similarity score (`0.0`–`1.0`). Raise it to be stricter, lower it to be more permissive. |
@@ -248,10 +250,14 @@ see [Where data lives](../README.md#where-data-lives)). Because it's written the
 invite registers, the count survives a `Ctrl+C`, a crash, or a run at a log
 level that hides INFO lines.
 
-Every run — including one you interrupt — ends with the session summary plus
-the running weekly total. To check the totals at any time:
+The `sent=` on each "Invitation sent" line is the week's total, earlier runs
+included: send 100 in one run, start another, and its first invitation reads
+`sent=101`. `failed=` and `skipped=` count the current run only. Every run —
+including one you interrupt — ends with the session summary plus the running
+weekly total. To check the totals at any time:
 
 ```bash
+linkedin-bots connect --current # invitations sent this week
 linkedin-bots stats             # invitations per week
 linkedin-bots stats --weeks 4   # last 4 weeks only
 linkedin-bots stats --backfill  # import past runs from the connecting logs (idempotent)
@@ -370,7 +376,8 @@ linkedin-bots connect -m message_english.txt # convite em inglês
 linkedin-bots connect -n                    # envia convites sem nota
 linkedin-bots connect -y -l INFO            # segue além do aviso automaticamente, com menos log
 linkedin-bots connect -r                    # navega para trás (Previous em vez de Next)
-linkedin-bots connect --max 80              # para depois de 80 convites enviados
+linkedin-bots connect --max 80              # para quando a semana chegar a 80 convites
+linkedin-bots connect --current             # quantos convites saíram nesta semana, e sai
 linkedin-bots connect --any-title           # convida todo recrutador, não só os de tech
 linkedin-bots connect --title-score 0.9     # filtro de recrutador tech mais rígido
 linkedin-bots connect --java-devs           # devs Java experientes em vez de recrutadores
@@ -385,7 +392,8 @@ linkedin-bots connect -f                    # rápido: pausas mínimas entre con
 | `-n`, `--no-message` | desligado | Envia convites **sem** nota (clica em "Send without a note"). |
 | `-r`, `--reverse` | desligado | Navega pelos resultados ao contrário (clica em **Previous** em vez de **Next**). |
 | `-y`, `--yes` | desligado | Segue automaticamente além do aviso "close to the weekly invitation limit", em vez de perguntar. |
-| `--max N` | ilimitado | Para depois de enviar `N` convites (limite de estrago, independente do teto semanal do próprio LinkedIn). |
+| `--max N` | ilimitado | Para quando `N` convites tiverem sido enviados **nesta semana**, contando execuções anteriores (limite de estrago, independente do teto semanal do próprio LinkedIn). Uma semana que já chegou a `N` não envia nada. |
+| `--current` | desligado | Mostra quantos convites foram enviados nesta semana e sai, sem abrir o navegador. |
 | `--java-devs` | desligado | Convida devs Java experientes em vez de recrutadores tech — veja [Filtro de dev Java](#filtro-de-dev-java). |
 | `--any-title` | desligado | Convida **todo mundo** nos resultados, pulando o filtro de título. |
 | `--title-score S` | `0.80` | Pontuação mínima de similaridade do título (`0.0`–`1.0`). Aumente para ser mais rígido, diminua para ser mais permissivo. |
@@ -575,10 +583,14 @@ veja [Onde ficam os dados](../README.md#onde-ficam-os-dados)). Como é gravado n
 instante em que o convite é registrado, a contagem sobrevive a um `Ctrl+C`, a
 uma falha ou a uma execução num nível de log que esconde as linhas INFO.
 
-Toda execução — inclusive uma que você interrompe — termina com o resumo da
-sessão mais o total semanal acumulado. Para ver os totais a qualquer momento:
+O `sent=` de cada linha "Invitation sent" é o total da semana, contando
+execuções anteriores: envie 100 numa execução, comece outra, e o primeiro
+convite dela mostra `sent=101`. `failed=` e `skipped=` contam só a execução
+atual. Toda execução — inclusive uma que você interrompe — termina com o resumo
+da sessão mais o total semanal acumulado. Para ver os totais a qualquer momento:
 
 ```bash
+linkedin-bots connect --current # convites enviados nesta semana
 linkedin-bots stats             # convites por semana
 linkedin-bots stats --weeks 4   # só as últimas 4 semanas
 linkedin-bots stats --backfill  # importa execuções passadas dos logs do connecting (idempotente)

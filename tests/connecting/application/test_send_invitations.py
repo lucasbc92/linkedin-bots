@@ -116,14 +116,17 @@ class Guard:
 
 
 class Ledger:
-    def __init__(self):
+    """The week's invitations: `earlier` from past runs, then this run's."""
+
+    def __init__(self, earlier=0):
+        self.earlier = earlier
         self.recorded = []
 
     def record(self, name):
         self.recorded.append(name)
 
     def count_for_week(self, week=None):
-        return 195
+        return self.earlier + len(self.recorded)
 
 
 TECH = "Tech Recruiter"
@@ -225,6 +228,27 @@ def test_max_stops_the_run_once_reached():
     assert use_case.sent == 2 and len(results.clicked) == 2
 
 
+def test_sent_reads_the_whole_weeks_total(caplog):
+    caplog.set_level(logging.INFO, logger="linkedin_bot")
+    use_case = _run(Results([("Invite Ana Lima to connect", TECH)]), ledger=Ledger(earlier=100))
+    assert "Invitation sent to Ana [sent=101, failed=0, skipped=0]" in caplog.text
+    assert use_case.sent == 1
+
+
+def test_max_counts_the_invitations_sent_earlier_in_the_week():
+    results = Results([(f"Invite P{i} X to connect", TECH) for i in range(5)])
+    _run(results, ledger=Ledger(earlier=3), max_invites=5)
+    assert len(results.clicked) == 2
+
+
+def test_max_already_reached_this_week_sends_nothing(caplog):
+    caplog.set_level(logging.INFO, logger="linkedin_bot")
+    results = Results([("Invite A A to connect", TECH)])
+    _run(results, ledger=Ledger(earlier=5), max_invites=5)
+    assert results.clicked == []
+    assert "5 invitation(s) already sent this week — --max 5 reached" in caplog.text
+
+
 def test_a_stop_from_the_modal_ends_the_run():
     results = Results([("Invite A A to connect", TECH), ("Invite B B to connect", TECH)])
     _run(results, modal=Modal(InviteStatus.STOP))
@@ -291,7 +315,7 @@ def test_ctrl_c_still_reports_the_tally(caplog):
         raise KeyboardInterrupt
 
     results.go_to_next_page = interrupt
-    _run(results)   # must not propagate
+    _run(results, ledger=Ledger(earlier=194))   # must not propagate
     assert "Session summary — sent: 1" in caplog.text
     assert "195 invitation(s) sent" in caplog.text
 
