@@ -1,8 +1,10 @@
 """The connect selectors, run against LinkedIn HTML saved in tests/fixtures/connecting/."""
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from tests.connecting.fakes import profile_module, results_module
+from linkedin_bots.connecting.adapters.selenium import invite_modal as modal_module
+from tests.connecting.fakes import css_matches, profile_module, results_module
 
 
 class SavedMarkupTests(unittest.TestCase):
@@ -42,6 +44,57 @@ class SavedMarkupTests(unittest.TestCase):
             if hrefs:
                 card = node
         return card
+
+    def select(self, root, css):
+        """Run one of the bot's CSS selectors over lxml, with the parser the
+        fakes use — lxml's own CSS support is optional."""
+        return [el for el in root.iter()
+                if isinstance(el.tag, str)
+                and css_matches(SimpleNamespace(tag=el.tag, attrs=el.attrib), css)]
+
+    def invite_screen(self, name):
+        screens = self.select(self.load(name), modal_module.INVITE_MODAL_CSS)
+        self.assertEqual(len(screens), 1, name)
+        return screens[0]
+
+    def controls_named(self, root, names):
+        return [el for el in root.xpath(".//button | .//a")
+                if modal_module.control_named(el.get("aria-label"), el.text_content(), names)]
+
+    def test_the_invite_screen_is_found_in_the_dialog_and_the_old_modal(self):
+        for name in ("connect-dialog.html", "note-dialog.html",
+                     "connect-modal.html", "note-modal.html"):
+            self.invite_screen(name)
+
+    def test_the_first_step_offers_one_send_without_a_note_and_one_add_a_note(self):
+        for name in ("connect-dialog.html", "connect-modal.html"):
+            screen = self.invite_screen(name)
+            self.assertEqual(len(self.controls_named(screen, modal_module.SEND_WITHOUT_NOTE)), 1, name)
+            self.assertEqual(len(self.controls_named(screen, modal_module.ADD_NOTE)), 1, name)
+
+    def test_the_dialog_add_a_note_is_a_link_not_a_button(self):
+        screen = self.invite_screen("connect-dialog.html")
+        [add_note] = self.controls_named(screen, modal_module.ADD_NOTE)
+        self.assertEqual(add_note.tag, "a")
+
+    def test_the_note_step_offers_one_send_and_not_cancel(self):
+        """Send stays disabled until the note has text."""
+        for name in ("note-dialog.html", "note-modal.html"):
+            screen = self.invite_screen(name)
+            [send] = self.controls_named(screen, modal_module.SEND_NOTE)
+            self.assertEqual(" ".join(send.text_content().split()), "Send", name)
+            self.assertIsNotNone(send.get("disabled"), name)
+
+    def test_the_note_box_is_the_editor_in_the_dialog_and_the_textarea_in_the_modal(self):
+        [editor] = self.select(self.invite_screen("note-dialog.html"), modal_module.MESSAGE_BOX_CSS)
+        self.assertEqual((editor.tag, editor.get("contenteditable")), ("div", "true"))
+        [textarea] = self.select(self.invite_screen("note-modal.html"), modal_module.MESSAGE_BOX_CSS)
+        self.assertEqual(textarea.tag, "textarea")
+
+    def test_the_dialog_names_the_person_in_a_strong(self):
+        screen = self.invite_screen("connect-dialog.html")
+        self.assertEqual([s.text_content() for s in self.select(screen, modal_module.NAME_CSS)],
+                         ["Natália Oliveira"])
 
     def test_the_follow_only_card_offers_follow_and_nothing_else(self):
         card_html = self.load("follow-person.html")
