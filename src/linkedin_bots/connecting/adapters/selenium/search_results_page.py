@@ -50,6 +50,10 @@ TARGET_XPATH = CONNECT_XPATH + " | " + FOLLOW_XPATH
 # the cheap way in; a card holding one is left to the normal route. Tag-free
 # on purpose: it only has to notice the control, never click it.
 CARD_INVITE_XPATH = ".//*[starts-with(@aria-label, 'Invite ')]"
+# What marks a card's paragraph as its name line rather than its headline:
+# the name is an <a> to the profile on some accounts, and a <span role="link">
+# inside a card-wide <a> on others. The headline never holds a link.
+LINK_IN_PARAGRAPH_XPATH = ".//a[contains(@href, 'linkedin.com/in/')] | .//*[@role='link']"
 # Ten results per page need three or four steps; the cap only exists so a
 # list that somehow keeps growing cannot hold a run forever.
 MOUNT_STEP_LIMIT = 30
@@ -504,10 +508,9 @@ class SeleniumSearchResults(ClickMixin):
                 if snippet is None:
                     snippet = text
                 continue
-            # The name paragraph wraps the profile link; skip it.
+            # The name paragraph holds a link; skip it.
             try:
-                if paragraph.find_elements(
-                        By.XPATH, ".//a[contains(@href, 'linkedin.com/in/')]"):
+                if paragraph.find_elements(By.XPATH, LINK_IN_PARAGRAPH_XPATH):
                     continue
             except Exception:
                 pass

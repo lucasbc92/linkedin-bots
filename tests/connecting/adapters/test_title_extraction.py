@@ -10,6 +10,7 @@ import unittest
 
 from selenium.webdriver.common.by import By
 
+from linkedin_bots.connecting.adapters.selenium import search_results_page as results_module
 from linkedin_bots.connecting.adapters.selenium.search_results_page import SeleniumSearchResults
 from linkedin_bots.connecting.domain.page_rules import best_title
 from tests.connecting.fakes import PassGuard
@@ -18,16 +19,18 @@ from tests.connecting.fakes import PassGuard
 class FakeElement:
     """Minimal stand-in for a Selenium WebElement.
 
-    Supports only the three XPath queries the extraction code issues: the
-    parent axis, descendant <p>, and descendant profile links.
+    Supports only the XPath queries the extraction code issues: the parent
+    axis, descendant <p>, descendant profile links, and the links that mark a
+    paragraph as a name line.
     """
 
     PARENT = ".."
     PARAGRAPHS = ".//p"
     PROFILE_LINKS = ".//a[contains(@href, 'linkedin.com/in/')]"
 
-    def __init__(self, tag, text="", href=None, children=()):
+    def __init__(self, tag, text="", href=None, children=(), role=None):
         self.tag = tag
+        self.role = role
         self._text = text
         self.href = href
         self.children = list(children)
@@ -47,7 +50,7 @@ class FakeElement:
         return "\n".join(node._text for node in self._descendants() if node._text)
 
     def get_attribute(self, name):
-        return self.href if name == "href" else None
+        return {"href": self.href, "role": self.role}.get(name)
 
     def find_element(self, by, selector):
         if by == By.XPATH and selector == self.PARENT:
@@ -62,7 +65,28 @@ class FakeElement:
         if selector == self.PROFILE_LINKS:
             return [n for n in self._descendants()
                     if n.tag == "a" and n.href and "linkedin.com/in/" in n.href]
+        if selector == results_module.LINK_IN_PARAGRAPH_XPATH:
+            return [n for n in self._descendants()
+                    if n.role == "link"
+                    or (n.tag == "a" and n.href and "linkedin.com/in/" in n.href)]
         raise AssertionError(f"unexpected find_elements: {selector}")
+
+
+def build_wrapped_card(name, slug, headline):
+    """The card some accounts get: one <a> to the profile wraps the whole
+    row, and the name inside it is a <span role="link">."""
+    paragraphs = [
+        FakeElement("p", children=[FakeElement("span", text=name, role="link"),
+                                     FakeElement("span", text=" • 2nd")]),
+        FakeElement("p", text=headline),
+        FakeElement("p", text="São Paulo, Brazil"),
+    ]
+    connect = FakeElement("button", text="Connect")
+    row = FakeElement("a", href=f"https://www.linkedin.com/in/{slug}/", children=[
+        FakeElement("div", children=paragraphs),
+        FakeElement("div", children=[connect]),
+    ])
+    return FakeElement("div", children=[row]), connect
 
 
 def build_card(name, slug, headline=None, snippet=None, location="São Paulo, Brazil"):
@@ -100,6 +124,13 @@ class ExtractTitleTests(unittest.TestCase):
         build_page(card)
         self.assertEqual(self.bot.extract_title_texts(connect),
                          ["Tech Recruiter | Recrutamento e seleção"])
+
+    def test_reads_the_headline_when_the_name_is_a_role_link_span(self):
+        card, connect = build_wrapped_card("Patrícia Mello", "patricia-mello",
+                                           headline="Tech Recruiter | Headhunter")
+        build_page(card)
+        self.assertEqual(self.bot.extract_title_texts(connect),
+                         ["Tech Recruiter | Headhunter"])
 
     def test_returns_headline_and_role_snippet(self):
         card, connect = build_card("Livia Morales", "liviamorales",

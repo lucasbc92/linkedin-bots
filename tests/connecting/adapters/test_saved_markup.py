@@ -131,6 +131,23 @@ class SavedMarkupTests(unittest.TestCase):
         self.assertEqual([(c.tag, c.get("aria-label")) for c in connects],
                          [("button", "Invite Patrícia Mello to connect")])
 
+    def test_the_first_paragraph_without_a_link_is_the_headline(self):
+        """The name line holds an <a href=/in/> on one account and a
+        <span role="link"> inside a card-wide <a> on another; the headline
+        holds neither."""
+        expected = {
+            "search-results.html": "Tech Recruiter na UDS Tecnologia",
+            "search-results-section-new.html": "Tech Recruiter | Recrutamento e seleção",
+            "search-results-button-connect.html":
+                "Recursos Humanos | Coordenadora de Talent Acquisition | "
+                "Tech Recruiter | Headhunter  👩🏽‍💻🔎🎯",
+        }
+        for name, headline in expected.items():
+            card = self.load(name).xpath("//div[@role='listitem']")[0]
+            plain = [p for p in card.xpath(".//p")
+                     if not p.xpath(results_module.LINK_IN_PARAGRAPH_XPATH)]
+            self.assertEqual(plain[0].text_content().strip(), headline, name)
+
     def test_the_tally_counts_a_connect_rendered_as_a_button(self):
         page = self.load("search-results-button-connect.html")
         cards = self.select(page, results_module.RESULT_CARD)
