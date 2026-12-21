@@ -54,6 +54,33 @@ def test_every_command_defaults_to_info():
         assert parser.parse_args([command]).log_level == "INFO"
 
 
+@pytest.mark.parametrize("command", ["connect", "message", "withdraw"])
+def test_every_browser_command_takes_a_chrome_port(command):
+    """Two accounts run side by side, each in its own Chrome on its own port."""
+    parser = cli.build_parser()
+    assert parser.parse_args([command]).port == 9222
+    assert parser.parse_args([command, "--port", "9223"]).port == 9223
+
+
+def test_connect_attaches_on_the_chosen_port(monkeypatch):
+    import linkedin_bots.connecting.adapters.selenium.limit_guard as guard_module
+    import linkedin_bots.connecting.adapters.selenium.search_results_page as results_module
+    import linkedin_bots.shared.infrastructure.browser as browser
+    import linkedin_bots.shared.infrastructure.sleep as sleep
+
+    ports = []
+    monkeypatch.setattr(browser, "create_driver",
+                        lambda attach_to_existing, port: ports.append(port) or (None, False))
+    monkeypatch.setattr(sleep, "prevent_sleep", lambda: None)
+    monkeypatch.setattr(sleep, "allow_sleep", lambda: None)
+    monkeypatch.setattr(guard_module.SeleniumLimitGuard, "check", lambda self: True)
+    monkeypatch.setattr(results_module.SeleniumSearchResults, "select_search_tab",
+                        lambda self: True)
+    monkeypatch.setattr(results_module.SeleniumSearchResults, "await_results", lambda self: False)
+    cli.main(["connect", "--max", "1", "--port", "9223"])
+    assert ports == [9223]
+
+
 def test_a_missing_template_exits_with_an_error(caplog):
     logger = logging.getLogger("linkedin_bot")
     with pytest.raises(SystemExit) as stopped:
@@ -119,7 +146,7 @@ def test_withdraw_keeps_the_pc_awake_and_restores_it(monkeypatch):
     import linkedin_bots.withdrawing.adapters.selenium.sent_invitations_page as page_module
 
     calls = []
-    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing: (None, False))
+    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing, port: (None, False))
     monkeypatch.setattr(sleep, "prevent_sleep", lambda: calls.append("prevent"))
     monkeypatch.setattr(sleep, "allow_sleep", lambda: calls.append("allow"))
 
@@ -150,7 +177,7 @@ def test_connect_keeps_the_pc_awake_and_restores_it(monkeypatch):
     import linkedin_bots.shared.infrastructure.sleep as sleep
 
     calls = []
-    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing: (None, False))
+    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing, port: (None, False))
     monkeypatch.setattr(sleep, "prevent_sleep", lambda: calls.append("prevent"))
     monkeypatch.setattr(sleep, "allow_sleep", lambda: calls.append("allow"))
     monkeypatch.setattr(guard_module.SeleniumLimitGuard, "check", lambda self: True)
@@ -272,7 +299,7 @@ def test_by_title_hands_the_walk_template_families(monkeypatch):
     import linkedin_bots.shared.infrastructure.sleep as sleep
     from linkedin_bots.messaging.domain.headline_audience import TemplateFamily
 
-    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing: (None, False))
+    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing, port: (None, False))
     monkeypatch.setattr(sleep, "prevent_sleep", lambda: None)
     monkeypatch.setattr(sleep, "allow_sleep", lambda: None)
     seen = {}

@@ -1,7 +1,7 @@
 """linkedin-bots connect — send connection requests from people-search results."""
 import argparse
 
-from linkedin_bots.cli._common import (TemplateCompleter, add_log_level,
+from linkedin_bots.cli._common import (TemplateCompleter, add_log_level, add_port,
                                        require_template, start_logging)
 from linkedin_bots.connecting.domain.audiences import JAVA_DEVS, TECH_RECRUITERS
 from linkedin_bots.connecting.domain.tech_recruiter import DEFAULT_MIN_SCORE
@@ -77,6 +77,7 @@ def add_parser(sub):
         help="Shrink the randomized pauses between invitations and pages to a "
              "minimum (faster, but a more obviously automated pattern)")
     add_log_level(cp)
+    add_port(cp)
     cp.set_defaults(run=run)
 
 
@@ -126,7 +127,7 @@ def run(args):
     from linkedin_bots.shared.infrastructure.sleep import allow_sleep, prevent_sleep
     from linkedin_bots.shared.infrastructure.template_files import load_templates
 
-    driver, perf_logging = create_driver(attach_to_existing=True)
+    driver, perf_logging = create_driver(attach_to_existing=True, port=args.port)
     templates = None if args.no_message else load_templates(str(message_file), max_length=300)
     pause = HumanPause(fast=args.fast)
     guard = SeleniumLimitGuard(driver, perf_logging, ask_yes_no, auto_continue=args.yes)

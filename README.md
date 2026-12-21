@@ -114,6 +114,17 @@ Then, in that Chrome window:
 If no matching tab is found, each bot falls back to the current tab and warns
 you.
 
+#### Two accounts at once
+
+Give each account its own Chrome, with its own port and profile folder, and its
+own data folder so the weekly counts, the invitation ledger and the templates
+stay apart:
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9223 --user-data-dir="C:\ChromeDebugProfile2"
+$env:LINKEDIN_BOTS_HOME = "$env:LOCALAPPDATA\linkedin-bots-2"; linkedin-bots connect --port 9223
+```
+
 ### Running
 
 ```bash
@@ -418,6 +429,17 @@ Depois, nessa janela do Chrome:
 
 Se nenhuma aba compatível for encontrada, cada bot usa a aba atual e avisa
 você.
+
+#### Duas contas ao mesmo tempo
+
+Dê a cada conta o seu próprio Chrome, com porta e pasta de perfil próprias, e a
+sua própria pasta de dados, para que as contagens semanais, o registro de
+convites e os templates não se misturem:
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9223 --user-data-dir="C:\ChromeDebugProfile2"
+$env:LINKEDIN_BOTS_HOME = "$env:LOCALAPPDATA\linkedin-bots-2"; linkedin-bots connect --port 9223
+```
 
 ### Execução
 

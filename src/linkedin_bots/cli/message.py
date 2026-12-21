@@ -6,7 +6,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from linkedin_bots.cli._common import (TemplateCompleter, add_log_level,
+from linkedin_bots.cli._common import (TemplateCompleter, add_log_level, add_port,
                                        require_template, start_logging)
 
 EPILOG = """
@@ -81,6 +81,7 @@ def add_parser(sub):
              "generic_ variant of the template; a contact whose headline cannot be "
              "read is skipped. Opens every conversation, also in --dry-run.")
     add_log_level(mp)
+    add_port(mp)
     mp.set_defaults(run=run)
 
 
@@ -192,7 +193,7 @@ def run(args):
                                 dry_run=args.dry_run, max_messages=args.max_messages,
                                 upward=args.reverse, by_title=args.by_title)
 
-    driver, _ = create_driver(attach_to_existing=True)
+    driver, _ = create_driver(attach_to_existing=True, port=args.port)
     pause = HumanPause()
     use_case = SendFollowUps(SeleniumConversationList(driver, upward=args.reverse),
                              SeleniumThreadPage(driver, pause), JsonSentHistory(),

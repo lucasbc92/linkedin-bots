@@ -4,12 +4,15 @@ from selenium.webdriver.chrome.options import Options
 
 logger = logging.getLogger("linkedin_bot")
 
+DEFAULT_DEBUG_PORT = 9222
 
-def create_driver(attach_to_existing=False):
+
+def create_driver(attach_to_existing=False, port=DEFAULT_DEBUG_PORT):
     """Return a (driver, perf_logging_enabled) tuple.
 
     attach_to_existing=True connects to a Chrome instance already running with
-    --remote-debugging-port=9222, so the user stays logged in to LinkedIn.
+    --remote-debugging-port=<port>, so the user stays logged in to LinkedIn.
+    Another port reaches another Chrome, logged in to another account.
     Performance logging enables network-level HTTP 429 detection; it degrades
     gracefully when unavailable.
     """
@@ -17,7 +20,7 @@ def create_driver(attach_to_existing=False):
     options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
 
     if attach_to_existing:
-        options.add_experimental_option("debuggerAddress", "127.0.0.1:9222")
+        options.add_experimental_option("debuggerAddress", f"127.0.0.1:{port}")
 
     driver = webdriver.Chrome(options=options)
 

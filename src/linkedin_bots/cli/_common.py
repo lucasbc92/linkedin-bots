@@ -18,6 +18,13 @@ def add_log_level(parser):
         help="Log verbosity (default: INFO)")
 
 
+def add_port(parser):
+    parser.add_argument(
+        "--port", type=int, default=9222,
+        help="DevTools port of the Chrome to attach to (default: 9222). Give "
+             "each account its own Chrome and port to run them side by side")
+
+
 def start_logging(context, level_name):
     """Log to this context's weekly file and the console.
 

@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from linkedin_bots.cli._common import add_log_level, start_logging
+from linkedin_bots.cli._common import add_log_level, add_port, start_logging
 from linkedin_bots.withdrawing.domain.sent_age import oldest_label, parse_until
 
 EPILOG = """
@@ -91,6 +91,7 @@ def add_parser(sub):
         "--probe", action="store_true",
         help="Report what the page exposes (tabs, selectors, buttons) and exit")
     add_log_level(wp)
+    add_port(wp)
     wp.set_defaults(run=run)
 
 
@@ -147,7 +148,7 @@ def run(args):
     from linkedin_bots.withdrawing.application.withdraw_old_invitations import (
         WithdrawOldInvitations, WithdrawSettings)
 
-    driver, _ = create_driver(attach_to_existing=True)
+    driver, _ = create_driver(attach_to_existing=True, port=args.port)
     page = SeleniumSentInvitationsPage(driver)
     # A full run over ~1000 invitations takes an hour; keep Windows awake.
     prevent_sleep()
