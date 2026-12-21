@@ -394,7 +394,8 @@ class SeleniumInviteModal(ClickMixin):
                         return True
 
             still_connect = self.driver.find_elements(
-                By.XPATH, "//a[@aria-label=" + self._xpath_literal(target_label) + "]")
+                By.XPATH, "//*[self::a or self::button][@aria-label="
+                          + self._xpath_literal(target_label) + "]")
             if still_connect:
                 logger.warning(
                     f"Connect control still present for {target_label} — "

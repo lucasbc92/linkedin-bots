@@ -2,6 +2,7 @@
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from linkedin_bots.connecting.adapters.selenium import invite_modal as modal_module
 from tests.connecting.fakes import css_matches, profile_module, results_module
@@ -121,6 +122,38 @@ class SavedMarkupTests(unittest.TestCase):
         page = self.load("search-results-section-new.html")
         self.assertTrue(page.xpath(results_module.CONNECT_XPATH))
         self.assertEqual(page.xpath(results_module.FOLLOW_XPATH), [])
+
+    def test_a_connect_rendered_as_a_button_is_found(self):
+        """Some accounts get <button role="link"> where others get <a>; the
+        bot used to look for <a> only and saw no one to invite there."""
+        page = self.load("search-results-button-connect.html")
+        connects = page.xpath(results_module.CONNECT_XPATH)
+        self.assertEqual([(c.tag, c.get("aria-label")) for c in connects],
+                         [("button", "Invite Patrícia Mello to connect")])
+
+    def test_the_tally_counts_a_connect_rendered_as_a_button(self):
+        page = self.load("search-results-button-connect.html")
+        cards = self.select(page, results_module.RESULT_CARD)
+        self.assertEqual(len(cards), 2)
+        connectable = [card for card in cards
+                       if self.select(card, results_module.INVITE_CONTROL_CSS)]
+        self.assertEqual(len(connectable), 1)
+
+    def test_only_the_follow_only_card_needs_the_profile_detour(self):
+        page = self.load("search-results-button-connect.html")
+        [connect] = page.xpath(results_module.CONNECT_XPATH)
+        [follow] = page.xpath(results_module.FOLLOW_XPATH)
+        self.assertTrue(self.card_for(connect).xpath(results_module.CARD_INVITE_XPATH))
+        self.assertEqual(self.card_for(follow).xpath(results_module.CARD_INVITE_XPATH), [])
+
+    def test_a_connect_button_still_on_the_page_means_the_invite_did_not_register(self):
+        page = self.load("search-results-button-connect.html")
+        driver = SimpleNamespace(find_elements=lambda by, xpath: page.xpath(xpath))
+        modal = modal_module.SeleniumInviteModal(
+            driver, SimpleNamespace(check=lambda: True), pause=lambda *a: None)
+        with patch.object(modal_module.time, "sleep"):
+            self.assertFalse(modal.verify_successful_invitation_sent(
+                "Invite Patrícia Mello to connect", "Patrícia Mello"))
 
     def test_the_more_menu_labels_its_connect_on_an_inner_div(self):
         """Saved from a live Follow-only profile with the menu open. The

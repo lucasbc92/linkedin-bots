@@ -31,8 +31,10 @@ logger = logging.getLogger("linkedin_bot")
 # an empty page, so the scan scrolls the list to its end before giving up.
 RESULT_LIST = "[data-testid='lazy-column'], [data-component-type='LazyColumn']"
 RESULT_CARD = "div[role='listitem']"
-CONNECT_XPATH = ("//a[starts-with(@aria-label, 'Invite ') and "
+# An <a> on some accounts, a <button role="link"> on others.
+CONNECT_XPATH = ("//*[self::a or self::button][starts-with(@aria-label, 'Invite ') and "
                  "contains(@aria-label, 'to connect')]")
+INVITE_CONTROL_CSS = "a[aria-label^='Invite '], button[aria-label^='Invite ']"
 # Cards that offer only Follow. LinkedIn puts no Connect control on these in
 # the results list, but the action still exists one level down, on the
 # person's own profile, behind the three-dots More menu. Deliberately not
@@ -369,7 +371,7 @@ class SeleniumSearchResults(ClickMixin):
             "const cards = [...document.querySelectorAll(arguments[0])];"
             "let connect = 0, follow = 0, message = 0, other = 0;"
             "for (const c of cards) {"
-            "  if (c.querySelector(\"a[aria-label^='Invite ']\")) connect++;"
+            "  if (c.querySelector(arguments[1])) connect++;"
             "  else if (c.querySelector(\"button[aria-label^='Follow'], "
             "                           a[aria-label^='Follow']\")) follow++;"
             "  else if (c.querySelector(\"a[aria-label^='Send a message'], "
@@ -378,7 +380,7 @@ class SeleniumSearchResults(ClickMixin):
             "}"
             "return {cards: cards.length, connect, follow, message, other};")
         try:
-            tally = self.driver.execute_script(js, RESULT_CARD)
+            tally = self.driver.execute_script(js, RESULT_CARD, INVITE_CONTROL_CSS)
         except Exception as e:
             logger.debug(f"Could not tally page actions: {type(e).__name__}: {e}")
             return None
