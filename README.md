@@ -65,7 +65,7 @@ On Windows you can skip Python entirely: download
 and run it in place of `linkedin-bots`
 (e.g. `linkedin-bots-2.3.0-windows-x64.exe connect`). Chrome is still required.
 
-- It ships one generic English `message.txt` per bot (the shipped
+- It ships one English `message.txt` per bot (the shipped
   `message_english.txt`), built in and not editable. Put your own templates in
   your data directory (see [Templates](#templates)), or point `-m` at a file
   (`-m C:\path\to\message.txt`).
@@ -125,6 +125,86 @@ stay apart:
 $env:LINKEDIN_BOTS_HOME = "$env:LOCALAPPDATA\linkedin-bots-2"; linkedin-bots connect --port 9223
 ```
 
+### Using the Connect bot, step by step
+
+This example invites **tech recruiters in Brazil** who are your 2nd-degree
+connections.
+
+1. **Open the debugging Chrome** and log in to LinkedIn, as in
+   [Setup](#setup-attach-chrome-to-the-bots). Keep the LinkedIn interface in
+   **English**: the bot finds the buttons by their English labels (`Invite … to
+   connect`, `Follow`, `Add a note`).
+
+2. **Write your invitation note.** The shipped one is the author's own
+   introduction, so don't send it as yours. Save your text as `message.txt` in
+   `connecting/templates/` inside your [data directory](#where-data-lives)
+   (on Windows, `%LOCALAPPDATA%\linkedin-bots\connecting\templates\message.txt`):
+
+   ```
+   Hello, {name}! How are you?
+   I'm a back-end developer and I'd like to follow the openings you share. Shall we connect?
+   ```
+
+   The limit is 300 characters, name included. To invite without a note, skip
+   this step and add `-n` to the command in step 4. LinkedIn also limits how
+   many notes a free account can send per month; once yours run out, use `-n`.
+
+3. **Open the people search** in that same Chrome window:
+
+   ```
+   https://www.linkedin.com/search/results/people/?origin=FACETED_SEARCH&network=%5B%22S%22%5D&geoUrn=%5B%22106057199%22%5D&title=%22tech%20recruiter%22&spellCorrectionEnabled=true&prioritizeMessage=false
+   ```
+
+   | Part of the link | Filter |
+   |---|---|
+   | `network=["S"]` | 2nd-degree connections |
+   | `geoUrn=["106057199"]` | Brazil |
+   | `title="tech recruiter"` | Job title |
+
+   For another audience, change the filters on the LinkedIn page itself. The bot
+   works from whatever people search is open.
+
+4. **With the list of people on screen, run the bot** in a terminal, with the
+   virtual environment activated (`.venv\Scripts\Activate.ps1` in PowerShell,
+   `source .venv/bin/activate` on macOS/Linux):
+
+   ```bash
+   linkedin-bots connect --max 20
+   ```
+
+   `--max 20` stops once 20 invitations have gone out **this week**, earlier runs
+   included, which suits a first run. `linkedin-bots connect --current` shows
+   where the week stands. Without `--max`, the bot goes on until the results or
+   LinkedIn's weekly limit run out.
+
+5. **Leave that tab alone while it runs.** The Chrome window can stay behind
+   others. The bot starts on the results page you left open, skips anyone whose
+   headline isn't a tech recruiter's, invites the rest and moves on to the next
+   page. `Ctrl+C` stops it at any time, and it ends with a summary:
+
+   ```
+   Session summary — sent: 20 (of which 4 via the profile detour) | failed: 0 | skipped: 6 (of which 5 not tech recruiters)
+   ```
+
+**To pick up where you stopped**, add `&page=N` to the search link, open it and
+run the bot again. People already invited show as *Pending* and are not invited
+twice.
+
+Common variations:
+
+| I want to… | Command |
+|---|---|
+| Invite without a note | `linkedin-bots connect -n` |
+| Use another template | `linkedin-bots connect -m message_english.txt` |
+| Invite everyone in the results, with no headline filter | `linkedin-bots connect --any-title` |
+| Invite senior Java developers (search with `title=%22senior%20java%22`) | `linkedin-bots connect --java-devs` |
+| Go from the last pages to the first (open the search with `&page=100`) | `linkedin-bots connect -r` |
+| Not be asked when LinkedIn warns the weekly limit is close | `linkedin-bots connect -y` |
+| See how many invitations went out each week | `linkedin-bots stats` |
+
+Every option, the headline filters and the limits are in
+[docs/connecting.md](docs/connecting.md).
+
 ### Running
 
 ```bash
@@ -167,7 +247,9 @@ src/linkedin_bots/messaging/templates/    # used by `linkedin-bots message`
 └── generic_message_english.txt
 ```
 
-The shipped templates are generic. **Your own templates** go in your data
+The connect bot's `message.txt` and `message_english.txt` are the author's own
+introduction (employer, university): replace them with yours before inviting
+anyone. The other shipped templates are generic. **Your own templates** go in your data
 directory (see [Where data lives](#where-data-lives)), under
 `<context>/templates/`. A file there wins over the shipped one with the same
 name, so a personal `message.txt` becomes your default and the shipped files
@@ -380,7 +462,7 @@ e rode-o no lugar de `linkedin-bots`
 (ex.: `linkedin-bots-2.3.0-windows-x64.exe connect`). O Chrome continua
 necessário.
 
-- Ele traz um `message.txt` genérico em inglês por bot (o `message_english.txt`
+- Ele traz um `message.txt` em inglês por bot (o `message_english.txt`
   distribuído), embutido e não editável. Coloque seus próprios templates na sua
   pasta de dados (veja [Templates](#templates-1)) ou aponte o `-m` para um
   arquivo (`-m C:\caminho\para\mensagem.txt`).
@@ -441,6 +523,91 @@ convites e os templates não se misturem:
 $env:LINKEDIN_BOTS_HOME = "$env:LOCALAPPDATA\linkedin-bots-2"; linkedin-bots connect --port 9223
 ```
 
+### Usando o bot Connect, passo a passo
+
+Este exemplo convida **tech recruiters no Brasil** que são suas conexões de 2º
+grau.
+
+1. **Abra o Chrome com depuração** e faça login no LinkedIn, como em
+   [Configuração](#configuração-conectar-o-chrome-aos-bots). Deixe a interface
+   do LinkedIn em **inglês**: o bot encontra os botões pelos rótulos em inglês
+   (`Invite … to connect`, `Follow`, `Add a note`).
+
+2. **Escreva a nota do seu convite.** A que vem no projeto é a apresentação do
+   próprio autor, então não a envie como se fosse sua. Salve o seu texto como
+   `message.txt` em `connecting/templates/`, dentro da sua
+   [pasta de dados](#onde-ficam-os-dados) (no Windows,
+   `%LOCALAPPDATA%\linkedin-bots\connecting\templates\message.txt`):
+
+   ```
+   Olá, {name}! Tudo bem?
+   Sou dev back-end e gostaria de acompanhar as vagas que você divulga. Vamos nos conectar?
+   ```
+
+   O limite é de 300 caracteres, já contando o nome. Para convidar sem nota,
+   pule este passo e acrescente `-n` ao comando do passo 4. O LinkedIn também
+   limita quantas notas uma conta gratuita pode enviar por mês; quando as suas
+   acabarem, use `-n`.
+
+3. **Abra a busca de pessoas** nessa mesma janela do Chrome:
+
+   ```
+   https://www.linkedin.com/search/results/people/?origin=FACETED_SEARCH&network=%5B%22S%22%5D&geoUrn=%5B%22106057199%22%5D&title=%22tech%20recruiter%22&spellCorrectionEnabled=true&prioritizeMessage=false
+   ```
+
+   | Parte do link | Filtro |
+   |---|---|
+   | `network=["S"]` | Conexões de 2º grau |
+   | `geoUrn=["106057199"]` | Brasil |
+   | `title="tech recruiter"` | Cargo |
+
+   Para outro público, mude os filtros na própria página do LinkedIn. O bot
+   trabalha com a busca de pessoas que estiver aberta.
+
+4. **Com a lista de pessoas na tela, rode o bot** num terminal, com o ambiente
+   virtual ativado (`.venv\Scripts\Activate.ps1` no PowerShell,
+   `source .venv/bin/activate` no macOS/Linux):
+
+   ```bash
+   linkedin-bots connect --max 20
+   ```
+
+   O `--max 20` para quando a **semana** chegar a 20 convites, contando execuções
+   anteriores, o que é um bom tamanho para a primeira vez. O
+   `linkedin-bots connect --current` mostra em quanto a semana está. Sem `--max`,
+   o bot segue até acabarem os resultados ou o limite semanal do LinkedIn.
+
+5. **Não mexa nessa aba enquanto ele roda.** A janela do Chrome pode ficar atrás
+   de outras. O bot começa na página de resultados que você deixou aberta, pula
+   quem não tem título de tech recruiter, convida os demais e passa para a
+   próxima página. `Ctrl+C` encerra a qualquer momento, e no fim sai um resumo:
+
+   ```
+   Session summary — sent: 20 (of which 4 via the profile detour) | failed: 0 | skipped: 6 (of which 5 not tech recruiters)
+   ```
+
+   Ou seja: 20 enviados (4 deles pela página de perfil), nenhuma falha e 6
+   pulados (5 por não serem tech recruiters).
+
+**Para continuar de onde parou**, acrescente `&page=N` ao link da busca, abra-o e
+rode o bot de novo. Quem já foi convidado aparece como *Pending* e não recebe
+outro convite.
+
+Variações comuns:
+
+| Quero… | Comando |
+|---|---|
+| Convidar sem nota | `linkedin-bots connect -n` |
+| Usar outro template | `linkedin-bots connect -m message_english.txt` |
+| Convidar todo mundo dos resultados, sem filtro de título | `linkedin-bots connect --any-title` |
+| Convidar devs Java seniores (busca com `title=%22senior%20java%22`) | `linkedin-bots connect --java-devs` |
+| Ir das últimas páginas para as primeiras (abra a busca com `&page=100`) | `linkedin-bots connect -r` |
+| Não ser perguntado quando o LinkedIn avisar que o limite semanal está perto | `linkedin-bots connect -y` |
+| Ver quantos convites saíram por semana | `linkedin-bots stats` |
+
+Todas as opções, os filtros de título e os limites estão em
+[docs/connecting.md](docs/connecting.md#português-brasil).
+
 ### Execução
 
 ```bash
@@ -483,7 +650,9 @@ src/linkedin_bots/messaging/templates/    # usado por `linkedin-bots message`
 └── generic_message_english.txt
 ```
 
-Os templates distribuídos são genéricos. **Seus próprios templates** ficam na
+O `message.txt` e o `message_english.txt` do bot connect são a apresentação do
+próprio autor (empresa, universidade): troque-os pelos seus antes de convidar
+alguém. Os demais são genéricos. **Seus próprios templates** ficam na
 sua pasta de dados (veja [Onde ficam os dados](#onde-ficam-os-dados)), em
 `<contexto>/templates/`. Um arquivo ali tem prioridade sobre o distribuído de
 mesmo nome, então um `message.txt` pessoal vira o seu padrão e os arquivos

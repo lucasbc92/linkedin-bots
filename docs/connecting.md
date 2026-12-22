@@ -9,7 +9,7 @@ invitations, page by page, until it runs out of results or hits LinkedIn's
 weekly invitation limit.
 
 > See the [root README](../README.md) for the one-time setup (attaching Chrome,
-> installing dependencies) and the conventions shared by both bots.
+> installing dependencies) and the conventions shared by all three bots.
 
 ### What it does
 
@@ -43,6 +43,10 @@ The message text comes from a template in [`src/linkedin_bots/connecting/templat
 
 ### Usage
 
+First time? Follow the
+[step-by-step guide](../README.md#using-the-connect-bot-step-by-step), which includes
+a ready-made search link.
+
 ```bash
 linkedin-bots connect                       # default template, personalized note
 linkedin-bots connect -m message_english.txt # invite in English
@@ -72,6 +76,7 @@ linkedin-bots connect -f                    # fast: minimal pauses between invit
 | `--title-score S` | `0.80` | Minimum headline similarity score (`0.0`–`1.0`). Raise it to be stricter, lower it to be more permissive. |
 | `-f`, `--fast` | off | Shrink the randomized pauses to a minimum — see [Pacing](#pacing). |
 | `-l`, `--log-level` | `INFO` | `DEBUG`, `INFO`, `WARN`, or `ERROR`. |
+| `--port PORT` | `9222` | DevTools port of the Chrome to attach to — see [Two accounts at once](../README.md#two-accounts-at-once). |
 
 ### Pacing
 
@@ -336,7 +341,7 @@ conexão personalizados, página por página, até acabarem os resultados ou
 atingir o limite semanal de convites do LinkedIn.
 
 > Veja o [README principal](../README.md#português-brasil) para a configuração única
-> (conectar o Chrome, instalar as dependências) e as convenções comuns aos dois
+> (conectar o Chrome, instalar as dependências) e as convenções comuns aos três
 > bots.
 
 ### O que ele faz
@@ -370,6 +375,10 @@ O texto da mensagem vem de um template em [`src/linkedin_bots/connecting/templat
 
 ### Uso
 
+Primeira vez? Siga o
+[passo a passo](../README.md#usando-o-bot-connect-passo-a-passo), que já traz um link
+de busca pronto.
+
 ```bash
 linkedin-bots connect                       # template padrão, nota personalizada
 linkedin-bots connect -m message_english.txt # convite em inglês
@@ -399,6 +408,7 @@ linkedin-bots connect -f                    # rápido: pausas mínimas entre con
 | `--title-score S` | `0.80` | Pontuação mínima de similaridade do título (`0.0`–`1.0`). Aumente para ser mais rígido, diminua para ser mais permissivo. |
 | `-f`, `--fast` | desligado | Reduz as pausas aleatórias ao mínimo — veja [Ritmo](#ritmo). |
 | `-l`, `--log-level` | `INFO` | `DEBUG`, `INFO`, `WARN` ou `ERROR`. |
+| `--port PORTA` | `9222` | Porta do DevTools do Chrome a que o bot se conecta — veja [Duas contas ao mesmo tempo](../README.md#duas-contas-ao-mesmo-tempo). |
 
 ### Ritmo
 

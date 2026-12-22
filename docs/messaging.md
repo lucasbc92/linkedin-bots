@@ -8,7 +8,7 @@ Walks your LinkedIn **Messaging** inbox (`linkedin.com/messaging`) newest-first
 and sends a personalized follow-up to each existing conversation.
 
 > See the [root README](../README.md) for the one-time setup (attaching Chrome,
-> installing dependencies) and the conventions shared by both bots.
+> installing dependencies) and the conventions shared by all three bots.
 
 ### What it does
 
@@ -91,6 +91,7 @@ linkedin-bots message --last-message-regex ".*há 7.*" \
 | `--last-message-regex-custom REGEX FILE` | none | Send `FILE` instead of the `-m` template to conversations matching `REGEX`. Repeatable. |
 | `--by-title` | off | Read each contact's headline and send the recruiter (base), `dev_` or `generic_` variant of the template. Opens every conversation, also in `--dry-run`. See [Routing by title](#routing-by-title). |
 | `-l`, `--log-level` | `INFO` | `DEBUG`, `INFO`, `WARN`, or `ERROR`. |
+| `--port PORT` | `9222` | DevTools port of the Chrome to attach to — see [Two accounts at once](../README.md#two-accounts-at-once). |
 
 ### Routing by last message
 
@@ -255,7 +256,7 @@ da mais recente para a mais antiga e envia uma mensagem de acompanhamento
 personalizada para cada conversa existente.
 
 > Veja o [README principal](../README.md#português-brasil) para a configuração única
-> (conectar o Chrome, instalar as dependências) e as convenções comuns aos dois
+> (conectar o Chrome, instalar as dependências) e as convenções comuns aos três
 > bots.
 
 ### O que ele faz
@@ -342,6 +343,7 @@ linkedin-bots message --last-message-regex ".*há 7.*" \
 | `--last-message-regex-custom REGEX ARQUIVO` | nenhum | Envia `ARQUIVO` em vez do template de `-m` para as conversas que batem com `REGEX`. Pode ser repetido. |
 | `--by-title` | desligado | Lê o título de cada contato e envia a variante de recrutador (o arquivo base), `dev_` ou `generic_` do template. Abre todas as conversas, inclusive com `--dry-run`. Veja [Roteamento pelo título](#roteamento-pelo-título). |
 | `-l`, `--log-level` | `INFO` | `DEBUG`, `INFO`, `WARN` ou `ERROR`. |
+| `--port PORTA` | `9222` | Porta do DevTools do Chrome a que o bot se conecta — veja [Duas contas ao mesmo tempo](../README.md#duas-contas-ao-mesmo-tempo). |
 
 ### Roteamento pela última mensagem
 

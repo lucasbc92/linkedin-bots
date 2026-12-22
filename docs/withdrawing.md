@@ -86,6 +86,7 @@ linkedin-bots withdraw --until 1m --rolling         # withdraw as it loads, down
 | `--stop-early` | Stop loading at the cutoff instead of expanding to the end. No effect with `--rolling`, which never expands up front. |
 | `--probe` | Print which tab, selectors and buttons the bot can see, then exit. |
 | `-l LEVEL` | Log verbosity (default `INFO`). |
+| `--port PORT` | DevTools port of the Chrome to attach to (default `9222`) — see [Two accounts at once](../README.md#two-accounts-at-once). |
 
 Withdrawal is irreversible and the run is unattended once started, so there is
 always a cutoff (`--until`, `1m` when omitted) — there is no "withdraw
@@ -204,6 +205,7 @@ linkedin-bots withdraw --until 1m --rolling         # retira enquanto carrega, a
 | `--stop-early` | Para de carregar na data de corte em vez de expandir até o fim. Não tem efeito com `--rolling`, que nunca expande de antemão. |
 | `--probe` | Mostra qual aba, quais seletores e quais botões o bot consegue ver, e sai. |
 | `-l NÍVEL` | Nível de detalhe do log (padrão `INFO`). |
+| `--port PORTA` | Porta do DevTools do Chrome a que o bot se conecta (padrão `9222`) — veja [Duas contas ao mesmo tempo](../README.md#duas-contas-ao-mesmo-tempo). |
 
 A retirada é irreversível e a execução segue sozinha depois de iniciada, então
 sempre existe uma data de corte (`--until`, `1m` quando omitido) — não há modo
