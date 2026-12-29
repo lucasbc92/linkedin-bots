@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and attach to its release (e.g. v1.0.0)"
-        required: true
+        description: "Existing tag to build and attach to its release (e.g. v2.5.0); empty builds and tests only"
+        required: false
 
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
   exe:
     runs-on: windows-latest
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
       GH_TOKEN: ${{ github.token }}
     defaults:
       run:
@@ -24,22 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      # The executable ships one template per bot: the generic English one, as its default.
-      - name: Keep only the English templates
+      # The executable has the installer's English messages built in, as its defaults.
+      - name: Bundle the generic templates
         run: |
           for context in connecting messaging; do
             folder=src/linkedin_bots/$context/templates
-            mv $folder/message_english.txt "$RUNNER_TEMP/message.txt"
             rm $folder/*.txt
-            mv "$RUNNER_TEMP/message.txt" $folder/message.txt
+            cp installer/en/$context/templates/*.txt $folder/
           done
       - name: Install
         run: python -m pip install . pyinstaller==6.22.3
-      # The entry script lives here rather than in the repo, so any tag can be built.
       - name: Build
         run: |
           printf 'from linkedin_bots.cli import main\n\nmain()\n' > "$RUNNER_TEMP/linkedin_bots_exe.py"
@@ -55,19 +53,69 @@ jobs:
           "$exe" stats
           pyi-archive_viewer --list --brief "$exe" > contents.txt
           for file in 'linkedin_bots\connecting\templates\message.txt' \
+                      'linkedin_bots\connecting\templates\dev_message.txt' \
                       'linkedin_bots\messaging\templates\message.txt' \
                       'selenium\webdriver\common\windows\selenium-manager.exe' \
                       'tzdata\zoneinfo\America\Sao_Paulo'; do
             grep -qF "$file" contents.txt || { echo "missing from the bundle: $file"; exit 1; }
           done
           templates=$(grep -cF '\templates\' contents.txt)
-          [ "$templates" = 2 ] || { echo "expected 2 bundled templates, found $templates"; exit 1; }
-      - name: Attach to the release
+          [ "$templates" = 5 ] || { echo "expected 5 bundled templates, found $templates"; exit 1; }
+      - name: Build the installer
+        shell: pwsh
         run: |
-          asset="linkedin-bots-${TAG#v}-windows-x64.exe"
-          mv dist/linkedin-bots.exe "$asset"
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$version" "/DExe=$PWD\dist\linkedin-bots.exe" installer\linkedin-bots.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      # For real, on this throwaway machine: its data folder, PATH and shortcuts.
+      - name: Smoke test the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = "$env:LOCALAPPDATA\linkedin-bots"
+          $message = "$app\connecting\templates\message.txt"
+          $links = "$([Environment]::GetFolderPath('Desktop'))\linkedin-bots.lnk",
+                   "$([Environment]::GetFolderPath('Programs'))\linkedin-bots.lnk"
+          function Confirm-That($what, $ok) { if ($ok) { "ok: $what" } else { throw "failed: $what" } }
+          function Get-UserPath { [Environment]::GetEnvironmentVariable('Path', 'User') }
+          function Install-Bots($language) {
+            $run = Start-Process -Wait -PassThru "dist\linkedin-bots-$env:VERSION-setup.exe" "/VERYSILENT /SUPPRESSMSGBOXES /LANG=$language"
+            Confirm-That "setup in $language" ($run.ExitCode -eq 0)
+          }
+          $before = Get-UserPath
+
+          Install-Bots ptbr
+          Confirm-That 'five templates' ((Get-ChildItem -Recurse "$app\*.txt").Count -eq 5)
+          Confirm-That 'messages in Portuguese' ((Get-Content -Raw $message).StartsWith('Olá, {name}!'))
+          foreach ($link in $links) {
+            $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
+            Confirm-That "$link opens the folder" ($target -eq $app)
+          }
+          $env:Path = "$env:Path;$(Get-UserPath)"
+          Confirm-That 'on the PATH' ((Get-Command linkedin-bots.exe -All).Source -contains "$app\linkedin-bots.exe")
+          & "$app\linkedin-bots.exe" stats
+          Confirm-That 'the installed program runs' ($LASTEXITCODE -eq 0)
+
+          Set-Content $message 'mine, {name}'
+          Install-Bots en
+          Confirm-That 'an upgrade keeps an edited message' ((Get-Content $message) -eq 'mine, {name}')
+
+          $run = Start-Process -Wait -PassThru "$app\uninstall\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'
+          Confirm-That 'uninstall' ($run.ExitCode -eq 0)
+          Confirm-That 'the program is gone' (-not (Test-Path "$app\linkedin-bots.exe"))
+          Confirm-That 'the shortcuts are gone' (-not ($links | Where-Object { Test-Path $_ }))
+          Confirm-That 'the messages stay' ((Get-ChildItem -Recurse "$app\*.txt").Count -eq 5)
+          Confirm-That 'the PATH is as before' ("$(Get-UserPath)".TrimEnd(';') -eq "$before".TrimEnd(';'))
+      - name: Attach to the release
+        if: env.TAG != ''
+        run: |
+          exe="linkedin-bots-${TAG#v}-windows-x64.exe"
+          setup="linkedin-bots-${TAG#v}-setup.exe"
+          mv dist/linkedin-bots.exe "$exe"
+          mv "dist/$setup" "$setup"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$asset" --clobber
+            gh release upload "$TAG" "$exe" "$setup" --clobber
           else
-            gh release create "$TAG" "$asset" --draft --verify-tag --title "linkedin-bots ${TAG#v}"
+            gh release create "$TAG" "$exe" "$setup" --draft --verify-tag --title "linkedin-bots ${TAG#v}"
           fi

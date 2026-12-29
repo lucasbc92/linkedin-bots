@@ -1,0 +1,4 @@
+Olá, {name}! Tudo bem? 😊
+Sou dev de software e gosto de trocar ideias com devs experientes.
+Vamos nos conectar?
+Um abraço!

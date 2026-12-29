@@ -1,0 +1,4 @@
+Olá, {name}! Tudo bem? 😊
+Sou dev de software e estou em busca de novas oportunidades de trabalho.
+Gostaria de me conectar com você.
+Um abraço!

@@ -1,0 +1,4 @@
+Hello, {name}! How are you? 😊
+I'm a software developer looking for new job opportunities.
+I'd like to connect with you.
+Best regards

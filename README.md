@@ -57,22 +57,34 @@ are declared in [`pyproject.toml`](pyproject.toml).
 Selenium 4.33 has **Selenium Manager** built in, so a matching ChromeDriver is
 downloaded automatically the first time you run a bot — no manual driver setup.
 
-#### Windows executable
+#### Windows installer
 
 On Windows you can skip Python entirely: download
-`linkedin-bots-<version>-windows-x64.exe` from the
-[latest release](https://github.com/lucasbc92/linkedin-bots/releases/latest)
-and run it in place of `linkedin-bots`
-(e.g. `linkedin-bots-2.4.1-windows-x64.exe connect`). Chrome is still required.
+`linkedin-bots-<version>-setup.exe` from the
+[latest release](https://github.com/lucasbc92/linkedin-bots/releases/latest) and
+run it. It doesn't ask for administrator rights. Chrome is still required.
 
-- It ships one English `message.txt` per bot (the shipped
-  `message_english.txt`), built in and not editable. Put your own templates in
-  your data directory (see [Templates](#templates)), or point `-m` at a file
-  (`-m C:\path\to\message.txt`).
-- The executable isn't code-signed, so SmartScreen shows "Windows protected
-  your PC" the first time: choose **More info → Run anyway**.
+It sets up one folder, `%LOCALAPPDATA%\linkedin-bots`, with the program, your
+messages and, as you use it, the logs and data. The **linkedin-bots** shortcut on
+the desktop and in the Start menu opens that folder.
 
-It is built from the release tag by
+1. **Edit your messages** in `connecting\templates\` and `messaging\templates\`.
+   They come ready for any developer, in English or Portuguese, whichever you
+   picked in the installer. See [Templates](#templates) for the format.
+2. **Open a new terminal** and run `linkedin-bots connect`, from any folder.
+
+- **To update**, run the new installer. It replaces the program and never
+  overwrites a message you already have.
+- **Uninstalling** leaves your messages, the invitation ledger and the send
+  history in the folder. Delete it yourself if you don't want them.
+- The installer isn't code-signed, so SmartScreen shows "Windows protected your
+  PC" the first time: choose **More info → Run anyway**.
+
+Prefer not to install? The same release has the program on its own,
+`linkedin-bots-<version>-windows-x64.exe`. Run it in place of `linkedin-bots`. It
+has the English messages built in, and yours in the data directory win over them.
+
+Both are built from the release tag by
 [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ### Setup: attach Chrome to the bots
@@ -136,7 +148,8 @@ connections.
    connect`, `Follow`, `Add a note`).
 
 2. **Write your invitation note.** The shipped one is the author's own
-   introduction, so don't send it as yours. Save your text as `message.txt` in
+   introduction, so don't send it as yours (the Windows installer writes a
+   generic one instead, ready to edit). Save your text as `message.txt` in
    `connecting/templates/` inside your [data directory](#where-data-lives)
    (on Windows, `%LOCALAPPDATA%\linkedin-bots\connecting\templates\message.txt`):
 
@@ -255,7 +268,8 @@ directory (see [Where data lives](#where-data-lives)), under
 `<context>/templates/`. A file there wins over the shipped one with the same
 name, so a personal `message.txt` becomes your default and the shipped files
 fill in for the rest. They stay out of the repository and are also picked up by
-the Windows executable.
+the Windows program, whose own defaults come from [`installer/`](installer/):
+generic messages for any developer.
 
 **Format** (handled by [`messages.py`](src/linkedin_bots/shared/domain/messages.py)):
 
@@ -455,24 +469,34 @@ O Selenium 4.33 traz o **Selenium Manager** embutido, então um ChromeDriver
 compatível é baixado automaticamente na primeira vez que você roda um bot — sem
 configurar driver manualmente.
 
-#### Executável para Windows
+#### Instalador para Windows
 
-No Windows dá para dispensar o Python: baixe
-`linkedin-bots-<versão>-windows-x64.exe` da
+No Windows dá para dispensar o Python: baixe `linkedin-bots-<versão>-setup.exe` da
 [release mais recente](https://github.com/lucasbc92/linkedin-bots/releases/latest)
-e rode-o no lugar de `linkedin-bots`
-(ex.: `linkedin-bots-2.4.1-windows-x64.exe connect`). O Chrome continua
-necessário.
+e execute. Ele não pede permissão de administrador. O Chrome continua necessário.
 
-- Ele traz um `message.txt` em inglês por bot (o `message_english.txt`
-  distribuído), embutido e não editável. Coloque seus próprios templates na sua
-  pasta de dados (veja [Templates](#templates-1)) ou aponte o `-m` para um
-  arquivo (`-m C:\caminho\para\mensagem.txt`).
-- O executável não é assinado, então o SmartScreen mostra "O Windows protegeu
+Ele monta uma única pasta, `%LOCALAPPDATA%\linkedin-bots`, com o programa, as suas
+mensagens e, conforme o uso, os logs e os dados. O atalho **linkedin-bots**, na área
+de trabalho e no Menu Iniciar, abre essa pasta.
+
+1. **Edite suas mensagens** em `connecting\templates\` e `messaging\templates\`.
+   Elas vêm prontas para qualquer dev, em português ou inglês, conforme o idioma
+   escolhido no instalador. Veja o formato em [Templates](#templates-1).
+2. **Abra um terminal novo** e rode `linkedin-bots connect`, de qualquer pasta.
+
+- **Para atualizar**, execute o instalador novo. Ele troca o programa e nunca
+  sobrescreve uma mensagem que você já tem.
+- **Desinstalar** mantém na pasta as suas mensagens, o registro de convites e o
+  histórico de envios. Se não quiser guardá-los, apague a pasta.
+- O instalador não é assinado, então o SmartScreen mostra "O Windows protegeu
   o computador" na primeira vez: escolha **Mais informações → Executar assim
   mesmo**.
 
-Ele é gerado a partir da tag da release pelo
+Prefere não instalar? A mesma release traz o programa avulso,
+`linkedin-bots-<versão>-windows-x64.exe`. Rode-o no lugar de `linkedin-bots`. Ele traz
+as mensagens em inglês embutidas, e as suas, na pasta de dados, têm prioridade.
+
+Os dois são gerados a partir da tag da release pelo
 [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ### Configuração: conectar o Chrome aos bots
@@ -536,7 +560,8 @@ grau.
    (`Invite … to connect`, `Follow`, `Add a note`).
 
 2. **Escreva a nota do seu convite.** A que vem no projeto é a apresentação do
-   próprio autor, então não a envie como se fosse sua. Salve o seu texto como
+   próprio autor, então não a envie como se fosse sua (o instalador do Windows
+   grava uma genérica no lugar, pronta para editar). Salve o seu texto como
    `message.txt` em `connecting/templates/`, dentro da sua
    [pasta de dados](#onde-ficam-os-dados) (no Windows,
    `%LOCALAPPDATA%\linkedin-bots\connecting\templates\message.txt`):
@@ -660,7 +685,8 @@ sua pasta de dados (veja [Onde ficam os dados](#onde-ficam-os-dados)), em
 `<contexto>/templates/`. Um arquivo ali tem prioridade sobre o distribuído de
 mesmo nome, então um `message.txt` pessoal vira o seu padrão e os arquivos
 distribuídos cobrem o resto. Eles ficam fora do repositório e também valem para
-o executável do Windows.
+o programa do Windows, cujos padrões vêm de [`installer/`](installer/): mensagens
+genéricas para qualquer dev.
 
 **Formato** (tratado por [`messages.py`](src/linkedin_bots/shared/domain/messages.py)):
 

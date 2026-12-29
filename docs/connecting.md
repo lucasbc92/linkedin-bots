@@ -225,8 +225,7 @@ Session summary — sent: 30 | failed: 0 | skipped: 14 (of which 12 not senior J
 ```
 
 The word lists (`COMPOSITE_TERMS`, `SENIORITY_TERMS`, `JAVA_TERMS`,
-`EXCLUDED_TERMS`) sit at the top of `java_dev.py`. The Windows executable ships
-no `dev_message.txt`: put your own in your templates folder, or pass `-m`.
+`EXCLUDED_TERMS`) sit at the top of `java_dev.py`.
 
 ### Connection-request limits
 
@@ -566,8 +565,7 @@ Session summary — sent: 30 | failed: 0 | skipped: 14 (of which 12 not senior J
 ```
 
 As listas de palavras (`COMPOSITE_TERMS`, `SENIORITY_TERMS`, `JAVA_TERMS`,
-`EXCLUDED_TERMS`) ficam no topo de `java_dev.py`. O executável do Windows não
-traz `dev_message.txt`: coloque o seu na sua pasta de templates ou passe `-m`.
+`EXCLUDED_TERMS`) ficam no topo de `java_dev.py`.
 
 ### Limites de convites de conexão
 

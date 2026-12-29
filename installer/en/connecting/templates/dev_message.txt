@@ -1,0 +1,4 @@
+Hello, {name}! How are you? 😊
+I'm a software developer and I enjoy swapping ideas with experienced devs.
+Shall we connect?
+Best regards
