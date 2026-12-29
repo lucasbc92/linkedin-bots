@@ -32,9 +32,14 @@ MENU_ITEM_CSS = "[role='menuitem']"
 CLICKABLE_XPATH = "ancestor-or-self::*[self::a or self::button][1]"
 # The three-dots button in a profile's top card. The sticky header renders a
 # second one, so the search takes whichever is on screen and tries the next if
-# the menu it opens has no Connect in it.
-MORE_BUTTON_XPATH = ("//button[@aria-label='More' or "
-                     "starts-with(@aria-label, 'More actions')]")
+# the menu it opens has no Connect in it. Only the profile's own region counts:
+# the page can carry another More above it, which renders first and has no
+# Connect behind it.
+MORE_BUTTON_XPATH = ("//section[@aria-label='Primary content']//button["
+                     "(@aria-label='More' or "
+                     "starts-with(@aria-label, 'More actions') or "
+                     "normalize-space(.)='More') "
+                     "and not(ancestor-or-self::*[@aria-hidden='true'])]")
 MORE_BUTTON_ATTEMPTS = 3
 # How long a profile page gets to render, and its More menu to open.
 PROFILE_TIMEOUT_SECONDS = 20

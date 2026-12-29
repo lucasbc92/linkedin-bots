@@ -201,6 +201,34 @@ class SavedMarkupTests(unittest.TestCase):
         texts = [" ".join(item.text_content().split()) for item in items]
         self.assertIn("Connect", texts)
 
+    def under_a_top_bar(self, *content):
+        """A whole page: a bar with a More button of its own, then ``content``."""
+        page = self.html.fromstring(
+            '<html><body><header><button aria-label="More"></button></header></body></html>')
+        page.find("body").extend(content)
+        return page
+
+    def test_a_more_button_outside_the_profile_is_not_the_profiles(self):
+        """The top bar's More opened a menu with no Connect in it."""
+        page = self.under_a_top_bar(self.load("profile.html"))
+        found = page.xpath(profile_module.MORE_BUTTON_XPATH)
+        self.assertEqual(len(found), 2)
+        for button in found:
+            self.assertTrue(button.xpath("ancestor::section[@aria-label='Primary content']"))
+
+    def test_a_top_bar_alone_does_not_pass_for_a_rendered_profile(self):
+        """It renders first; taking it for the profile's gave the person up
+        before their own More button was on the page."""
+        self.assertEqual(self.under_a_top_bar().xpath(profile_module.MORE_BUTTON_XPATH), [])
+
+    def test_a_more_button_known_only_by_its_text_is_found(self):
+        profile = self.load("profile.html")
+        buttons = profile.xpath("//button[@aria-label='More']")
+        for button in buttons:
+            del button.attrib["aria-label"]
+            button.text = "More"
+        self.assertEqual(profile.xpath(profile_module.MORE_BUTTON_XPATH), buttons)
+
     def test_the_profile_carries_a_more_button_and_a_named_connect(self):
         profile = self.load("profile.html")
         self.assertTrue(profile.xpath(profile_module.MORE_BUTTON_XPATH))
