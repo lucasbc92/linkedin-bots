@@ -1,5 +1,3 @@
-[English](messaging-bot.spec.md) | [Português (Brasil)](messaging-bot.spec.pt-BR.md)
-
 I want that, given a starting HTML from the browser, that is the HTML from the LinkedIn messages page as shown in this example:
 
 <main id="main" class="iYOwYsHgSpqOjcTCYzlyRdKNqBBtkvpbx

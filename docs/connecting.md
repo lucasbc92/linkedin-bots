@@ -1,6 +1,6 @@
 # Connect bot
 
-[English](#english) | [Português (Brasil)](#português-brasil)
+🇺🇸 [English](#english) | 🇧🇷 [Português (Brasil)](#português-brasil)
 
 ## English
 

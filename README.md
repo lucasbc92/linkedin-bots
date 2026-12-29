@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lucasbc92/linkedin-bots/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasbc92/linkedin-bots/actions/workflows/ci.yml)
 
-[English](#english) | [Português (Brasil)](#português-brasil)
+🇺🇸 [English](#english) | 🇧🇷 [Português (Brasil)](#português-brasil)
 
 ## English
 
@@ -392,6 +392,7 @@ linkedin-bots/
 │   └── shared/
 │       ├── domain/              # first names, message templates
 │       └── infrastructure/      # Chrome attach, clicks, scrolling, logs, data paths
+├── installer/                   # Windows installer and its generic messages
 ├── tests/                       # mirrors src/; fixtures/ holds saved LinkedIn HTML
 └── docs/                        # bot guides, design/ specs, reference/
 ```
@@ -814,6 +815,7 @@ linkedin-bots/
 │   └── shared/
 │       ├── domain/              # primeiros nomes, templates de mensagem
 │       └── infrastructure/      # conexão ao Chrome, cliques, rolagem, logs, caminhos de dados
+├── installer/                   # instalador do Windows e suas mensagens genéricas
 ├── tests/                       # espelha o src/; fixtures/ guarda HTML salvo do LinkedIn
 └── docs/                        # guias dos bots, design/ com specs, reference/
 ```

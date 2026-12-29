@@ -1,6 +1,6 @@
 # Message bot
 
-[English](#english) | [Português (Brasil)](#português-brasil)
+🇺🇸 [English](#english) | 🇧🇷 [Português (Brasil)](#português-brasil)
 
 ## English
 
@@ -505,7 +505,7 @@ do LinkedIn — os seletores ficam em [`messaging/adapters/selenium/`](../src/li
 
 ### Documentos de design
 
-- [`design/messaging-bot.spec.pt-BR.md`](design/messaging-bot.spec.pt-BR.md) — a spec
-  original (HTML de partida e comportamento desejado).
+- [`design/messaging-bot.spec.md`](design/messaging-bot.spec.md) — a spec original
+  (HTML de partida e comportamento desejado), em inglês.
 - [`design/message-by-title.spec.md`](design/message-by-title.spec.md) — roteamento pelo
   título (`--by-title`), em inglês.
