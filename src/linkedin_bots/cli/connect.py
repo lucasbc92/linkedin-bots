@@ -1,8 +1,10 @@
 """linkedin-bots connect — send connection requests from people-search results."""
 import argparse
+import sys
 
 from linkedin_bots.cli._common import (TemplateCompleter, add_log_level, add_port,
                                        require_template, start_logging)
+from linkedin_bots.connecting.adapters.last_search_file import LastSearchFile
 from linkedin_bots.connecting.domain.audiences import JAVA_DEVS, TECH_RECRUITERS
 from linkedin_bots.connecting.domain.tech_recruiter import DEFAULT_MIN_SCORE
 from linkedin_bots.shared.infrastructure.templates import resolve_template
@@ -14,6 +16,7 @@ examples:
   linkedin-bots connect -n                         # no note
   linkedin-bots connect -y -l INFO                 # auto-continue, less verbose
   linkedin-bots connect -r                         # navigate in reverse (Previous)
+  linkedin-bots connect --resume                   # reopen the page the last run stopped on
   linkedin-bots connect --max 80                   # stop once 80 were sent this week
   linkedin-bots connect --current                  # how many were sent this week
   linkedin-bots connect --any-title                # invite every recruiter, not just tech
@@ -51,6 +54,10 @@ def add_parser(sub):
     cp.add_argument(
         "-r", "--reverse", action="store_true",
         help="Navigate in reverse order (click Previous instead of Next)")
+    cp.add_argument(
+        "--resume", action="store_true",
+        help="Open the last run's search in a new tab, on the page it stopped "
+             "on, and continue from there")
     cp.add_argument(
         "-n", "--no-message", action="store_true",
         help="Send invitations without an accompanying note")
@@ -99,12 +106,22 @@ def run(args):
         message_file = require_template(message, "connecting",
                                         "-m/--message", logger)
 
+    last_search = LastSearchFile()
+    last_link = last_search.load()
+    if args.resume and not last_link:
+        logger.error("Nothing to resume: no search has been saved yet. Open the "
+                     "search in Chrome and run without --resume.")
+        sys.exit(1)
+
     logger.info("=" * 60)
     logger.info("LinkedIn Connect Bot")
     logger.info(f"  Mode       : {'no note (-n)' if args.no_message else 'personalized note'}")
     if not args.no_message:
         logger.info(f"  Message    : {message_file}")
     logger.info(f"  Navigation : {'reverse (Previous)' if args.reverse else 'forward (Next)'}")
+    if last_link:
+        logger.info(f"  Last search: {last_link}"
+                    f"{'' if args.resume else ' (--resume continues there)'}")
     logger.info(f"  Auto-cont  : {'on (-y)' if args.yes else 'off'}")
     logger.info(f"  Max invites: {f'{args.max_invites} this week' if args.max_invites else 'unlimited'}")
     logger.info(f"  Titles     : {'anyone (--any-title)' if args.any_title else f'{audience.label}s only (score >= {args.title_score:.2f})'}")
@@ -135,13 +152,13 @@ def run(args):
         SeleniumSearchResults(driver, guard, pause, reverse=args.reverse),
         SeleniumProfilePage(driver, pause),
         SeleniumInviteModal(driver, guard, pause),
-        guard, JsonlInviteLedger(), pause, templates,
+        guard, JsonlInviteLedger(), last_search, pause, templates,
         InviteSettings(no_message=args.no_message, max_invites=args.max_invites,
                        tech_only=not args.any_title, min_title_score=args.title_score,
                        reverse=args.reverse, audience=audience))
     prevent_sleep()
     try:
-        use_case.run(max_pages=100)
+        use_case.run(max_pages=100, resume_link=last_link if args.resume else None)
     except KeyboardInterrupt:
         logger.warning("Stopped by user (Ctrl+C)")
     except Exception as e:

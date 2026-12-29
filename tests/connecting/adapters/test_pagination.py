@@ -67,6 +67,40 @@ class GoToPageByUrlTests(unittest.TestCase):
         self.assertFalse(make_bot(driver).go_to_page_by_url(89, timeout=0))
 
 
+class PageNumberTests(unittest.TestCase):
+    """The page the log names and --resume returns to."""
+
+    def test_the_url_is_believed_over_a_button_still_swapping(self):
+        self.assertEqual(make_bot(FakeDriver(f"{BASE}&page=99", 100)).page_number(), 99)
+
+    def test_the_button_answers_when_the_url_does_not(self):
+        self.assertEqual(make_bot(FakeDriver(BASE, 4)).page_number(), 4)
+
+    def test_no_number_anywhere_is_none(self):
+        self.assertIsNone(make_bot(FakeDriver(BASE, None)).page_number())
+
+    def test_the_link_keeps_the_search_and_carries_the_page(self):
+        self.assertEqual(make_bot(FakeDriver(BASE, 4)).page_link(), f"{BASE}&page=4")
+
+    def test_the_link_is_the_url_when_the_page_is_unknown(self):
+        self.assertEqual(make_bot(FakeDriver(BASE, None)).page_link(), BASE)
+
+
+class OpenResultsTests(unittest.TestCase):
+    def test_the_link_opens_in_a_new_tab_that_renders_unfocused(self):
+        driver = FakeDriver("https://www.linkedin.com/feed/", None, lands_on=8)
+        calls = []
+        driver.switch_to = type("S", (), {
+            "window": lambda self, handle: calls.append(handle),
+            "new_window": lambda self, kind: calls.append(kind)})()
+        driver.window_handles = ["first tab"]
+        driver.execute_cdp_cmd = lambda cmd, args: calls.append((cmd, args))
+        make_bot(driver).open_results(f"{BASE}&page=8")
+        self.assertEqual(calls, [
+            "first tab", "tab", ("Emulation.setFocusEmulationEnabled", {"enabled": True})])
+        self.assertEqual(driver.loaded, [f"{BASE}&page=8"])
+
+
 class FakeNavButton:
     def get_attribute(self, name):
         return "pagination-controls-prev-button" if name == "data-testid" else None

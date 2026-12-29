@@ -139,6 +139,32 @@ class SeleniumSearchResults(ClickMixin):
             self.driver.switch_to.window(handles[0])
         return False
 
+    def open_results(self, url):
+        """Open ``url`` in a new tab and carry on from there."""
+        # A freshly attached driver may not be on a real tab yet, and Chrome
+        # refuses to open a new one from there.
+        self.driver.switch_to.window(self.driver.window_handles[0])
+        self.driver.switch_to.new_window("tab")
+        # Focus emulation is set per tab (see shared/infrastructure/browser.py);
+        # without it an unfocused window stops mounting results.
+        self.driver.execute_cdp_cmd(
+            "Emulation.setFocusEmulationEnabled", {"enabled": True})
+        self.driver.get(url)
+        logger.info(f"Resuming in a new tab: {url}")
+
+    def page_number(self):
+        """The results page we are on: the URL's ``page=N``, else the page button.
+
+        The URL goes first because it changes before the button does.
+        """
+        in_url = re.search(r"[?&]page=(\d+)", self.results_url() or "")
+        return int(in_url.group(1)) if in_url else self.current_page_number()
+
+    def page_link(self):
+        """A link back to this page of this search, for a later run to open."""
+        url, page = self.results_url(), self.page_number()
+        return page_url(url, page) if url and page else url
+
     def current_page_number(self):
         """The results page LinkedIn is showing, or None while it is swapping."""
         try:

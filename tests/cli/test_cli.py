@@ -81,6 +81,57 @@ def test_connect_attaches_on_the_chosen_port(monkeypatch):
     assert ports == [9223]
 
 
+def _connect_opening(monkeypatch, *argv):
+    """Run connect with a stubbed browser; returns what it opened to walk."""
+    import linkedin_bots.connecting.adapters.selenium.search_results_page as results_module
+    import linkedin_bots.shared.infrastructure.browser as browser
+    import linkedin_bots.shared.infrastructure.sleep as sleep
+
+    opened = []
+    monkeypatch.setattr(browser, "create_driver", lambda attach_to_existing, port: (None, False))
+    monkeypatch.setattr(sleep, "prevent_sleep", lambda: None)
+    monkeypatch.setattr(sleep, "allow_sleep", lambda: None)
+    page = results_module.SeleniumSearchResults
+    monkeypatch.setattr(page, "select_search_tab", lambda self: opened.append("the open tab"))
+    monkeypatch.setattr(page, "open_results", lambda self, url: opened.append(url))
+    monkeypatch.setattr(page, "await_results", lambda self: False)
+    cli.main(["connect", *argv])
+    return opened
+
+
+SAVED_LINK = "https://www.linkedin.com/search/results/people/?title=x&page=8"
+
+
+def _save_link(home):
+    folder = home / "connecting"
+    folder.mkdir(parents=True)
+    (folder / "last_search.txt").write_text(SAVED_LINK, encoding="utf-8")
+
+
+def _run_log(home):
+    return "".join(p.read_text(encoding="utf-8")
+                   for p in (home / "connecting" / "logs").glob("week-*.log"))
+
+
+def test_resume_opens_the_saved_link(monkeypatch, isolated_data_home):
+    _save_link(isolated_data_home)
+    assert _connect_opening(monkeypatch, "--resume") == [SAVED_LINK]
+
+
+def test_without_resume_the_open_tab_is_walked_and_the_last_link_shown(
+        monkeypatch, isolated_data_home):
+    _save_link(isolated_data_home)
+    assert _connect_opening(monkeypatch) == ["the open tab"]
+    assert f"{SAVED_LINK} (--resume continues there)" in _run_log(isolated_data_home)
+
+
+def test_resume_with_nothing_saved_stops_before_the_browser(monkeypatch, isolated_data_home):
+    with pytest.raises(SystemExit) as stopped:
+        _connect_opening(monkeypatch, "--resume")
+    assert stopped.value.code == 1
+    assert "Nothing to resume" in _run_log(isolated_data_home)
+
+
 def test_a_missing_template_exits_with_an_error(caplog):
     logger = logging.getLogger("linkedin_bot")
     with pytest.raises(SystemExit) as stopped:

@@ -11,11 +11,15 @@ from linkedin_bots.connecting.domain.audiences import JAVA_DEVS
 from linkedin_bots.shared.domain.messages import MessageTemplates
 
 
+def _link(page):
+    return f"https://www.linkedin.com/search/results/people/?title=x&page={page}"
+
+
 class Results:
     """A page of people, each ("Invite X to connect" | "Follow X", headline)."""
 
     def __init__(self, people, pages=1, on_reload=None, restorable=True, back_ok=True,
-                 intercept=()):
+                 intercept=(), page=1, step=1):
         self.people = list(people)
         self.intercept = set(intercept)
         self.pages_left = pages - 1
@@ -25,9 +29,22 @@ class Results:
         self.reloads = 0
         self.clicked = []
         self.returns = 0
+        self.page = page
+        self.step = step
+        self.opened = []
 
     def select_search_tab(self):
+        self.opened.append("the open tab")
         return True
+
+    def open_results(self, url):
+        self.opened.append(url)
+
+    def page_number(self):
+        return self.page
+
+    def page_link(self):
+        return _link(self.page)
 
     def await_results(self):
         return True
@@ -78,6 +95,7 @@ class Results:
         if self.pages_left <= 0:
             return False
         self.pages_left -= 1
+        self.page += self.step
         return True
 
 
@@ -129,15 +147,24 @@ class Ledger:
         return self.earlier + len(self.recorded)
 
 
+class LastSearch:
+    def __init__(self):
+        self.saved = []
+
+    def save(self, link):
+        self.saved.append(link)
+
+
 TECH = "Tech Recruiter"
 NOTE = MessageTemplates(["Olá, {name}!"], max_length=300)
 
 
-def _run(results, profile=None, modal=None, guard=None, ledger=None, max_pages=100, **settings):
+def _run(results, profile=None, modal=None, guard=None, ledger=None, max_pages=100,
+         last_search=None, resume_link=None, **settings):
     use_case = SendInvitations(results, profile or Profile(), modal or Modal(), guard or Guard(),
-                               ledger or Ledger(), lambda low, high: None, NOTE,
-                               InviteSettings(**settings))
-    use_case.run(max_pages=max_pages)
+                               ledger or Ledger(), last_search or LastSearch(),
+                               lambda low, high: None, NOTE, InviteSettings(**settings))
+    use_case.run(max_pages=max_pages, resume_link=resume_link)
     return use_case
 
 
@@ -303,6 +330,64 @@ def test_pages_are_walked_until_the_last(caplog):
     _run(Results([("Invite A A to connect", TECH)], pages=3))
     assert "--- Processing page 3 ---" in caplog.text
     assert "Reached the last page." in caplog.text
+
+
+def _pages_logged(caplog):
+    return [r.getMessage() for r in caplog.records if "Processing page" in r.getMessage()]
+
+
+def test_the_log_names_linkedins_own_page_in_a_reverse_run(caplog):
+    caplog.set_level(logging.INFO, logger="linkedin_bot")
+    _run(Results([("Invite A A to connect", TECH)], pages=3, page=100, step=-1), reverse=True)
+    assert _pages_logged(caplog) == [f"--- Processing page {n} ---" for n in (100, 99, 98)]
+    assert "Completed (reverse) — 3 page(s) processed, stopped on page 98." in caplog.text
+
+
+def test_an_unreadable_page_number_is_counted_on_from_the_last_one(caplog):
+    caplog.set_level(logging.INFO, logger="linkedin_bot")
+    results = Results([("Invite A A to connect", TECH)], pages=2)
+    numbers = iter([50, None])
+    results.page_number = lambda: next(numbers)
+    _run(results, reverse=True)
+    assert _pages_logged(caplog) == [f"--- Processing page {n} ---" for n in (50, 49)]
+
+
+def test_every_page_walked_is_saved_as_the_last_search():
+    last = LastSearch()
+    _run(Results([("Invite A A to connect", TECH)], pages=2, page=36), last_search=last)
+    assert last.saved == [_link(36), _link(37)]
+
+
+def test_the_page_is_saved_before_anyone_on_it_is_invited():
+    last = LastSearch()
+    results = Results([("Invite A A to connect", TECH)], page=36)
+
+    def interrupt(control, label):
+        raise KeyboardInterrupt
+
+    results.click_connect = interrupt
+    _run(results, last_search=last)
+    assert last.saved == [_link(36)]
+
+
+def test_a_page_without_results_does_not_replace_the_last_search():
+    last = LastSearch()
+    results = Results([])
+    results.await_results = lambda: False
+    _run(results, last_search=last)
+    assert last.saved == []
+
+
+def test_resuming_opens_the_saved_link_instead_of_the_open_tab():
+    results = Results([("Invite A A to connect", TECH)])
+    _run(results, resume_link=_link(8))
+    assert results.opened == [_link(8)]
+
+
+def test_a_week_already_at_max_opens_no_tab_to_resume():
+    results = Results([("Invite A A to connect", TECH)])
+    _run(results, resume_link=_link(8), ledger=Ledger(earlier=190), max_invites=190)
+    assert results.opened == []
 
 
 def test_ctrl_c_still_reports_the_tally(caplog):

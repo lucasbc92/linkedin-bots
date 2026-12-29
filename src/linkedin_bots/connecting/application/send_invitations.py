@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from typing import Optional
 
 from linkedin_bots.connecting.application.ports import (ClickIntercepted, InviteLedger,
-                                                        InviteModal, InviteStatus, LimitGuard,
-                                                        Pause, ProfilePage, SearchResults)
+                                                        InviteModal, InviteStatus, LastSearch,
+                                                        LimitGuard, Pause, ProfilePage,
+                                                        SearchResults)
 from linkedin_bots.connecting.domain.audiences import TECH_RECRUITERS, Audience
 from linkedin_bots.connecting.domain.labels import first_name_from_label, full_name_from_label
 from linkedin_bots.connecting.domain.page_rules import best_title, looks_stripped
@@ -34,13 +35,14 @@ class InviteSettings:
 
 class SendInvitations:
     def __init__(self, results: SearchResults, profile: ProfilePage, modal: InviteModal,
-                 guard: LimitGuard, ledger: InviteLedger, pause: Pause, templates,
-                 settings: InviteSettings):
+                 guard: LimitGuard, ledger: InviteLedger, last_search: LastSearch,
+                 pause: Pause, templates, settings: InviteSettings):
         self.results = results
         self.profile = profile
         self.modal = modal
         self.guard = guard
         self.ledger = ledger
+        self.last_search = last_search
         self.pause = pause
         self.templates = templates
         self.settings = settings
@@ -51,9 +53,12 @@ class SendInvitations:
         # Of the invitations sent, how many took the profile detour.
         self.profile_invites_sent = 0
 
-    def run(self, max_pages=100):
-        """Walk the result pages; the tally is reported however the run ends."""
-        page_num = 1
+    def run(self, max_pages=100, resume_link=None):
+        """Walk the result pages; the tally is reported however the run ends.
+
+        Starts from ``resume_link`` in a new tab, or else from the open search tab.
+        """
+        pages_walked = 1
         max_invites = self.settings.max_invites
         already_sent = self.ledger.count_for_week() if max_invites else 0
         if max_invites and already_sent >= max_invites:
@@ -61,10 +66,15 @@ class SendInvitations:
                 f"{already_sent} invitation(s) already sent this week "
                 f"— --max {max_invites} reached. Nothing to do.")
             return
-        self.results.select_search_tab()
+        if resume_link:
+            self.results.open_results(resume_link)
+        else:
+            self.results.select_search_tab()
+        # LinkedIn's own page number, not a count of the pages walked.
+        page = self.results.page_number() or 1
         try:
-            while page_num <= max_pages:
-                logger.info(f"--- Processing page {page_num} ---")
+            while pages_walked <= max_pages:
+                logger.info(f"--- Processing page {page} ---")
 
                 if not self.guard.check():
                     logger.info("Stopping due to invitation limit.")
@@ -79,13 +89,15 @@ class SendInvitations:
                     logger.info(f"Reached the {direction} page.")
                     break
 
-                page_num += 1
+                pages_walked += 1
+                neighbour = page - 1 if self.settings.reverse else page + 1
+                page = self.results.page_number() or neighbour
                 self.pause(12, 25)
         except KeyboardInterrupt:
             # Swallowed here so the summary below still runs.
             logger.warning("Stopped by user (Ctrl+C)")
         finally:
-            self._log_summary(page_num)
+            self._log_summary(pages_walked, page)
 
     # ------------------------------------------------------------------
     # One page
@@ -96,6 +108,10 @@ class SendInvitations:
         results = self.results
         if not results.await_results():
             return False
+
+        link = results.page_link()
+        if link:
+            self.last_search.save(link)
 
         include_follow = results.detours_allowed()
         results_url = results.results_url()
@@ -349,10 +365,12 @@ class SendInvitations:
             f"{tally['connect']} connectable{detail}; "
             f"{handled} person(s) handled")
 
-    def _log_summary(self, pages_processed):
+    def _log_summary(self, pages_processed, last_page):
         """Log the session and weekly totals. Safe to call from a finally block."""
         direction = "reverse" if self.settings.reverse else "forward"
-        logger.info(f"Completed ({direction}) — {pages_processed} page(s) processed.")
+        logger.info(
+            f"Completed ({direction}) — {pages_processed} page(s) processed, "
+            f"stopped on page {last_page}.")
         logger.info(
             f"Session summary — sent: {self.sent}"
             + (f" (of which {self.profile_invites_sent} via the profile detour)"

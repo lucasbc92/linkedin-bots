@@ -53,6 +53,7 @@ linkedin-bots connect -m message_english.txt # invite in English
 linkedin-bots connect -n                    # send invitations with no note
 linkedin-bots connect -y -l INFO            # auto-continue past the warning, quieter
 linkedin-bots connect -r                    # page backwards (Previous instead of Next)
+linkedin-bots connect --resume              # reopen the page the last run stopped on
 linkedin-bots connect --max 80              # stop once 80 were sent this week
 linkedin-bots connect --current             # how many were sent this week, then exit
 linkedin-bots connect --any-title           # invite every recruiter, not just tech
@@ -68,6 +69,7 @@ linkedin-bots connect -f                    # fast: minimal pauses between invit
 | `-m`, `--message FILE` | `message.txt` (`dev_message.txt` with `--java-devs`) | Template file. A bare filename is looked up in your own templates folder (see [Templates](../README.md#templates)), then in `src/linkedin_bots/connecting/templates/`; a path is used as-is. A file that doesn't exist stops the run (unless `-n` makes it moot). |
 | `-n`, `--no-message` | off | Send invitations **without** a note (clicks "Send without a note"). |
 | `-r`, `--reverse` | off | Navigate results in reverse (click **Previous** instead of **Next**). |
+| `--resume` | off | Open the last run's search in a new tab, on the page it stopped on, and continue from there. The link is saved on every page, so it survives a `Ctrl+C`; only the most recent search is kept. Add `-r` again if that run was in reverse. |
 | `-y`, `--yes` | off | Auto-continue past the "close to the weekly invitation limit" warning instead of prompting. |
 | `--max N` | unlimited | Stop once `N` invitations have been sent **this week**, earlier runs included (blast-radius limit, independent of LinkedIn's own weekly cap). A week already at `N` sends nothing. |
 | `--current` | off | Print how many invitations were sent this week and exit, without opening the browser. |
@@ -385,6 +387,7 @@ linkedin-bots connect -m message_english.txt # convite em inglês
 linkedin-bots connect -n                    # envia convites sem nota
 linkedin-bots connect -y -l INFO            # segue além do aviso automaticamente, com menos log
 linkedin-bots connect -r                    # navega para trás (Previous em vez de Next)
+linkedin-bots connect --resume              # reabre a página em que a última execução parou
 linkedin-bots connect --max 80              # para quando a semana chegar a 80 convites
 linkedin-bots connect --current             # quantos convites saíram nesta semana, e sai
 linkedin-bots connect --any-title           # convida todo recrutador, não só os de tech
@@ -400,6 +403,7 @@ linkedin-bots connect -f                    # rápido: pausas mínimas entre con
 | `-m`, `--message ARQUIVO` | `message.txt` (`dev_message.txt` com `--java-devs`) | Arquivo de template. Um nome de arquivo sozinho é procurado na sua pasta de templates (veja [Templates](../README.md#templates-1)) e depois em `src/linkedin_bots/connecting/templates/`; um caminho é usado como está. Um arquivo que não existe interrompe a execução (a menos que `-n` o torne irrelevante). |
 | `-n`, `--no-message` | desligado | Envia convites **sem** nota (clica em "Send without a note"). |
 | `-r`, `--reverse` | desligado | Navega pelos resultados ao contrário (clica em **Previous** em vez de **Next**). |
+| `--resume` | desligado | Abre a busca da última execução numa aba nova, na página em que ela parou, e segue dali. O link é salvo a cada página, então sobrevive a um `Ctrl+C`; só a busca mais recente é guardada. Repita o `-r` se aquela execução era em ordem inversa. |
 | `-y`, `--yes` | desligado | Segue automaticamente além do aviso "close to the weekly invitation limit", em vez de perguntar. |
 | `--max N` | ilimitado | Para quando `N` convites tiverem sido enviados **nesta semana**, contando execuções anteriores (limite de estrago, independente do teto semanal do próprio LinkedIn). Uma semana que já chegou a `N` não envia nada. |
 | `--current` | desligado | Mostra quantos convites foram enviados nesta semana e sai, sem abrir o navegador. |

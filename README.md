@@ -186,9 +186,9 @@ connections.
    Session summary — sent: 20 (of which 4 via the profile detour) | failed: 0 | skipped: 6 (of which 5 not tech recruiters)
    ```
 
-**To pick up where you stopped**, add `&page=N` to the search link, open it and
-run the bot again. People already invited show as *Pending* and are not invited
-twice.
+**To pick up where you stopped**, run `linkedin-bots connect --resume`. It opens
+the last search in a new tab, on the page the bot stopped on, and continues from
+there. People already invited show as *Pending* and are not invited twice.
 
 Common variations:
 
@@ -198,6 +198,7 @@ Common variations:
 | Use another template | `linkedin-bots connect -m message_english.txt` |
 | Invite everyone in the results, with no headline filter | `linkedin-bots connect --any-title` |
 | Invite senior Java developers (search with `title=%22senior%20java%22`) | `linkedin-bots connect --java-devs` |
+| Pick up where the last run stopped | `linkedin-bots connect --resume` |
 | Go from the last pages to the first (open the search with `&page=100`) | `linkedin-bots connect -r` |
 | Not be asked when LinkedIn warns the weekly limit is close | `linkedin-bots connect -y` |
 | See how many invitations went out each week | `linkedin-bots stats` |
@@ -296,6 +297,7 @@ outside the repository, in your user data directory:
 linkedin-bots/
 ├── connecting/
 │   ├── invites.jsonl        # every confirmed invitation
+│   ├── last_search.txt      # where connect --resume continues
 │   ├── logs/week-YYYY-MM-DD.log
 │   └── templates/           # your own templates (optional)
 ├── messaging/
@@ -589,9 +591,9 @@ grau.
    Ou seja: 20 enviados (4 deles pela página de perfil), nenhuma falha e 6
    pulados (5 por não serem tech recruiters).
 
-**Para continuar de onde parou**, acrescente `&page=N` ao link da busca, abra-o e
-rode o bot de novo. Quem já foi convidado aparece como *Pending* e não recebe
-outro convite.
+**Para continuar de onde parou**, rode `linkedin-bots connect --resume`. Ele abre a
+última busca numa aba nova, na página em que o bot parou, e segue dali. Quem já
+foi convidado aparece como *Pending* e não recebe outro convite.
 
 Variações comuns:
 
@@ -601,6 +603,7 @@ Variações comuns:
 | Usar outro template | `linkedin-bots connect -m message_english.txt` |
 | Convidar todo mundo dos resultados, sem filtro de título | `linkedin-bots connect --any-title` |
 | Convidar devs Java seniores (busca com `title=%22senior%20java%22`) | `linkedin-bots connect --java-devs` |
+| Continuar de onde a última execução parou | `linkedin-bots connect --resume` |
 | Ir das últimas páginas para as primeiras (abra a busca com `&page=100`) | `linkedin-bots connect -r` |
 | Não ser perguntado quando o LinkedIn avisar que o limite semanal está perto | `linkedin-bots connect -y` |
 | Ver quantos convites saíram por semana | `linkedin-bots stats` |
@@ -701,6 +704,7 @@ fora do repositório, na sua pasta de dados de usuário:
 linkedin-bots/
 ├── connecting/
 │   ├── invites.jsonl        # todo convite confirmado
+│   ├── last_search.txt      # de onde o connect --resume continua
 │   ├── logs/week-AAAA-MM-DD.log
 │   └── templates/           # seus próprios templates (opcional)
 ├── messaging/
