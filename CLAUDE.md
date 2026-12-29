@@ -2,15 +2,13 @@
 
 ## Documentation
 
-- The README, the guides in `docs/` and anything about a release are written in
-  English and Brazilian Portuguese, with the same content. Change both languages
-  in the same commit.
+- The README and the guides in `docs/` are written in English and Brazilian
+  Portuguese, with the same content. Change both languages in the same commit.
 - Both languages go in one file, under `## English` and `## Português (Brasil)`,
   with this line below the title:
   `🇺🇸 [English](#english) | 🇧🇷 [Português (Brasil)](#português-brasil)`.
   Keep the names next to the flags: Windows may show a flag as two letters.
-- Specs and plans in `docs/design/` are in English only. The exception is
-  `windows-installer.spec.md`, which is release information.
+- Specs and plans in `docs/design/` are in English only.
 
 ## Tests
 
@@ -33,6 +31,9 @@
 - Bump `pyproject.toml` on `main`, wait for CI to pass, then push an annotated
   `v*` tag. The release workflow leaves a draft with the installer and the
   executable: check both files, then publish it.
+- Release notes on GitHub are bilingual, under `# 🇺🇸 English` and
+  `# 🇧🇷 Português (Brasil)`. Links between the two don't work there: release
+  pages have no heading anchors.
 - To try installer changes first, run `release.yml` on a branch without a tag. It
   builds and tests, and publishes nothing.
 - Pushing, merging and publishing need the user's confirmation.
